@@ -79,7 +79,7 @@ cargo build --release --locked
 
 Run the binary:
 - Termux / Linux / macOS: `./target/release/r3c0n`
-- Windows: `target\\release\\r3c0n.exe`
+- Windows: `target\release\r3c0n.exe`
 
 On Termux, Linux, or macOS, the helper installer is also available:
 ```bash
@@ -124,7 +124,7 @@ Replace `example.com` with an authorized asset. The example is illustrative; do 
 
 ### Scope behavior
 
-The allowlist is stored in the platform configuration directory under `r3c0n/scope.txt` (normally `~/.config/r3c0n/scope.txt` on Unix-like systems and `%APPDATA%\\r3c0n\\scope.txt` on Windows).
+The allowlist is stored in the platform configuration directory under `r3c0n/scope.txt` (normally `~/.config/r3c0n/scope.txt` on Unix-like systems and `%APPDATA%\r3c0n\scope.txt` on Windows).
 
 An approved root domain includes its true subdomains; suffix lookalikes are rejected. Scope entries are local configuration, not proof of ownership or authorization. Add only assets covered by your permission.
 
