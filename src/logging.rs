@@ -114,8 +114,7 @@ pub fn collect() -> Result<PathBuf, String> {
         timestamp(), env!("CARGO_PKG_VERSION"), env::consts::OS, env::consts::ARCH, previous, log
     );
     let path = directory.join(format!("r3c0n-diagnostics-{}.txt", timestamp()));
-    fs::write(&path, report)
-        .map_err(|error| format!("Cannot write diagnostic bundle: {error}"))?;
+    fs::write(&path, report).map_err(|error| format!("Cannot write diagnostic bundle: {error}"))?;
     Ok(path)
 }
 
