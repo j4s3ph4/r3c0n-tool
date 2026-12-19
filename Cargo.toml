@@ -1,8 +1,8 @@
 [package]
 name = "r3c0n-tool"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2021"
-description = "Cross-platform, terminal-based reconnaissance for authorized security assessments"
+description = "Cross-platform OSINT and scoped security assessment toolkit"
 license = "MIT"
 
 [[bin]]
