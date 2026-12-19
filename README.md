@@ -1,36 +1,48 @@
 # R3C0N-TOOL
 
 [![Rust CI](https://github.com/j4s3ph4/r3c0n-tool/actions/workflows/rust.yml/badge.svg)](https://github.com/j4s3ph4/r3c0n-tool/actions/workflows/rust.yml)
-[![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-blue.svg)](LICENSE)
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/language-Rust-orange.svg)](https://www.rust-lang.org/)
 
-**R3C0N-TOOL** is a cross-platform Rust command-line utility for authorized reconnaissance, passive OSINT, and bounded network-security checks.
+**A privacy-conscious, cross-platform reconnaissance CLI for authorized security work.**
 
-**Supported targets:** Android Termux (ARM64), Linux (x86_64/ARM64), macOS (Intel/Apple Silicon), and Windows (x86_64).
+R3C0N-TOOL combines local network information, DNS resolution, passive certificate-transparency lookups, optional WHOIS, and carefully bounded TCP/HTTP checks in one Rust command-line application.
 
-> **Authorization boundary:** Use only against systems and domains you own or are explicitly authorized to assess. Local scope configuration is a guardrail, not proof of permission.
+> **Authorized use only.** Assess systems and domains you own or have explicit written permission to test. The local scope allowlist is a safety guardrail; it does not grant permission.
 
-## Capabilities
+## At a glance
 
-- Interactive terminal menu and command-line interface.
-- Local platform/architecture information and DNS resolution.
-- Passive certificate-transparency hostname lookup through crt.sh.
+| Area | Support |
+|---|---|
+| Android | Termux on ARM64 |
+| Linux | x86_64 and ARM64 |
+| macOS | Intel and Apple Silicon |
+| Windows | x86_64 |
+| Implementation | Rust; build from source |
+| License | GPL-3.0-only |
+
+## Features
+
+- Interactive terminal menu and direct CLI commands.
+- Local OS and architecture information.
+- DNS resolution using the system resolver.
+- Passive certificate-transparency lookup through [crt.sh](https://crt.sh/).
 - Optional WHOIS lookup when a compatible client is installed.
-- Fixed-list, paced TCP connection checks.
+- Fixed-list, paced TCP connection checks with timeouts.
 - HTTP(S) response-header inspection and basic security-header observations.
 - Local DNS reports and privacy-conscious diagnostic logs.
-- Explicit local domain allowlist for OSINT, TCP checks, and HTTP header checks.
+- Explicit local domain allowlist for active OSINT, TCP, and HTTP checks.
+- Cross-platform install scripts for Unix-like systems and Windows PowerShell.
 
-This is a reconnaissance and basic assessment utility, **not** a full vulnerability scanner or penetration-testing framework. It intentionally does not provide exploit execution, password attacks, stealth, persistence, arbitrary-range scanning, or destructive testing.
+**Project boundary:** R3C0N-TOOL is a reconnaissance and basic assessment utility, not a full vulnerability scanner or autonomous penetration-testing framework. It intentionally excludes exploit execution, password/credential attacks, stealth scanning, arbitrary-range scanning, persistence, and destructive testing.
 
-## Cross-platform installation
+## Quick install
 
-Install from source. The installers do not use `curl | sh`, do not require administrator/root privileges, and do not install a background service.
+Install Rust/Cargo, Git, and the platform prerequisites first. Review the installer and source before running them. The scripts compile the checked-out source locally; they do not download and execute a shell pipeline.
 
-The current development branch is `feat/rust-termux-engine`. Once a stable release is published, use its release tag or the default branch instead.
+### Android — Termux (ARM64)
 
-### Android / Termux (ARM64)
-
-Install Termux from a trusted source, then:
+Install Termux from a trusted source, then paste:
 
 ```bash
 pkg update -y
@@ -40,11 +52,11 @@ cd r3c0n-tool
 bash install.sh
 ```
 
-The installer places the executable in `$PREFIX/bin/r3c0n`. WHOIS is optional; install a compatible `whois` package if available.
+The binary is installed to `$PREFIX/bin/r3c0n`. WHOIS support is optional.
 
-### Linux (x86_64 / ARM64)
+### Linux — x86_64 / ARM64
 
-Install Git, curl, and stable Rust/Cargo using your distribution packages or [rustup](https://rustup.rs/). Then:
+Install Git, curl, a C build toolchain, and Rust/Cargo using your distribution packages or [rustup](https://rustup.rs/).
 
 ```bash
 git clone --depth 1 --branch feat/rust-termux-engine https://github.com/j4s3ph4/r3c0n-tool.git
@@ -52,14 +64,13 @@ cd r3c0n-tool
 bash install.sh
 ```
 
-The executable is installed to `~/.local/bin/r3c0n`. Add `~/.local/bin` to your PATH if it is not already present.
+The binary is installed to `~/.local/bin/r3c0n`. Add `~/.local/bin` to your PATH if needed.
 
-Common prerequisites:
+Common build prerequisites:
 
 ```bash
 # Debian / Ubuntu
-sudo apt update
-sudo apt install -y git curl build-essential
+sudo apt update && sudo apt install -y git curl build-essential
 
 # Fedora
 sudo dnf install -y git curl gcc
@@ -68,27 +79,27 @@ sudo dnf install -y git curl gcc
 sudo pacman -S --needed git curl base-devel
 ```
 
-Install Rust/Cargo separately with your distribution's supported package or rustup.
+Install Rust/Cargo separately if your distribution packages do not provide a suitable toolchain.
 
-### macOS (Intel / Apple Silicon)
+### macOS — Intel / Apple Silicon
 
 Install Xcode Command Line Tools, Git, curl, and Rust/Cargo:
 
 ```bash
 xcode-select --install
 brew install git curl
+git clone --depth 1 --branch feat/rust-termux-engine https://github.com/j4s3ph4/r3c0n-tool.git
+cd r3c0n-tool
+bash install.sh
 ```
 
-Then clone and run the same `install.sh` steps shown in the Linux section. The executable is installed to `~/.local/bin/r3c0n`.
+The binary is installed to `~/.local/bin/r3c0n`.
 
-### Windows (x86_64)
+### Windows — x86_64
 
-Install:
-1. [Rust via rustup](https://rustup.rs/) (choose the MSVC toolchain).
-2. [Git for Windows](https://git-scm.com/download/win).
-3. Ensure the system `curl.exe` is on PATH.
+Install [Rust using rustup](https://rustup.rs/) with the MSVC toolchain, [Git for Windows](https://git-scm.com/download/win), and ensure `curl.exe` is available.
 
-Open PowerShell:
+In PowerShell:
 
 ```powershell
 git clone --depth 1 --branch feat/rust-termux-engine https://github.com/j4s3ph4/r3c0n-tool.git
@@ -96,131 +107,119 @@ Set-Location .\r3c0n-tool
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Ref feat/rust-termux-engine
 ```
 
-The executable is installed under `%LOCALAPPDATA%\Programs\r3c0n\r3c0n.exe`. Add that directory to your user PATH to invoke `r3c0n` from any terminal. The installer does not change machine-wide policy or require an elevated shell.
+The executable is installed under `%LOCALAPPDATA%\Programs\r3c0n\r3c0n.exe`. Add that directory to your user PATH to run `r3c0n) from any terminal.
 
-### Build manually on any platform
+### Installer behavior
 
-```bash
-git clone --branch feat/rust-termux-engine https://github.com/j4s3ph4/r3c0n-tool.git
-cd r3c0n-tool
-cargo fmt --all -- --check
-cargo test --locked
-cargo clippy --all-targets --locked -- -D warnings
-cargo build --release --locked
-```
+- Builds from the checked-out source with `cargo build --release --locked`.
+- Refuses to update an existing checkout that has uncommitted changes.
+- Uses a selected branch or tag; the commands above use the current development branch.
+- Does not require root/Administrator privileges.
+- Does not install services, scheduled tasks, background agents, telemetry, or automatic update checks.
+- Does not change machine-wide execution policy or system security settings.
 
-Binary locations:
-- Linux, macOS, Termux: `target/release/r3c0n`
-- Windows: `target\release\r3c0n.exe`
+For Unix-like systems, set `R3C0N_REF` before running `install.sh` to select another branch or tag. On Windows, pass `-Ref <branch-or-tag>` to `install.ps1`. Once a stable release is published, prefer its release tag over the development branch.
 
-### Installer controls
+## First run: configure authorized scope
 
-Both installers:
-- Build the checked-out source locally with Cargo and the committed lockfile.
-- Refuse to update an existing checkout with uncommitted changes.
-- Use a selected branch/tag ref; the default preview ref is `feat/rust-termux-engine`.
-- Do not run as root/Administrator, modify system security policy, or add persistence.
-- Do not configure automatic updates, telemetry, scheduled tasks, or background services.
-
-To choose a different branch or tag on Unix-like systems, set `R3C0N_REF` before running `install.sh`. On Windows, pass `-Ref <branch-or-tag>` to `install.ps1`. Review the installer and source before executing them. Source builds still execute the build process defined by the checked-out project.
-
-## First run and authorized scope
-
-Add only a root domain included in your written authorization:
+Only add a domain that is explicitly included in your authorization:
 
 ```bash
 r3c0n scope add example.com
 r3c0n scope list
 ```
 
-The allowlist includes true subdomains and rejects suffix lookalikes. Scope is stored locally:
-- Linux, macOS, Termux: `$XDG_CONFIG_HOME/r3c0n/scope.txt`, or `~/.config/r3c0n/scope.txt`.
+Replace `example.com` with an authorized domain. The example is a placeholder, not permission to test that domain.
+
+Scope matching accepts the configured root and its true subdomains while rejecting suffix lookalikes. Scope is stored locally:
+
+- Linux, macOS, and Termux: `$XDG_CONFIG_HOME/r3c0n/scope.txt`, or `~/.config/r3c0n/scope.txt`.
 - Windows: `%APPDATA%\r3c0n\scope.txt`.
 
-The scope file is written with owner-only permissions on Unix-like systems and placed under the current user's application-data directory on Windows. Keep it accurate; adding a domain does not establish ownership or grant permission.
+Adding a domain to the file does not prove ownership or create authorization. Keep the allowlist limited to the engagement's written scope.
 
-## Commands
+## Command reference
 
-| Command | Purpose | Scope required |
+| Command | Description | Scope |
 |---|---|---:|
-| `r3c0n` | Interactive menu | No |
-| `r3c0n help` | Help | No |
-| `r3c0n info` | Local platform profile | No |
-| `r3c0n dns <domain>` | Resolve DNS using the system resolver | No |
+| `r3c0n` | Open the interactive menu | No |
+| `r3c0n help` | Show help | No |
+| `r3c0n info` | Show local platform information | No |
+| `r3c0n dns <domain>` | Resolve DNS with the system resolver | No |
 | `r3c0n scope add <domain>` | Add an authorized root domain | No |
-| `r3c0n scope list` | List configured scope | No |
+| `r3c0n scope list` | Display configured scope | No |
 | `r3c0n osint <domain>` | Certificate-transparency and optional WHOIS lookup | Yes |
-| `r3c0n scan <domain>` | Fixed-list TCP connection check | Yes |
-| `r3c0n web <http(s)-url>` | HTTP headers and security-header observations | Yes |
+| `r3c0n scan <domain>` | Bounded TCP connection checks | Yes |
+| `r3c0n web <http(s)-url>` | Inspect HTTP headers and security headers | Yes |
 | `r3c0n report <domain>` | Save a local DNS report | No |
-| `r3c0n logs path` | Show active log path | No |
-| `r3c0n logs show` | Display active log | No |
-| `r3c0n logs collect` | Create a diagnostic text bundle | No |
-| `r3c0n logs clear` | Delete active log | No |
+| `r3c0n logs path` | Show the active log path | No |
+| `r3c0n logs show` | Display the active log | No |
+| `r3c0n logs collect` | Create a diagnostic bundle | No |
+| `r3c0n logs clear` | Clear the active log | No |
 
-Examples use `example.com` as a placeholder. Do not assess it unless you have permission.
+### Example workflow
 
-## OPSEC and privacy
+```bash
+r3c0n info
+r3c0n dns example.com
+r3c0n scope add example.com
+r3c0n scope list
+r3c0n osint example.com
+r3c0n scan example.com
+r3c0n web https://example.com
+r3c0n report example.com
+```
 
-R3C0N-TOOL is designed to minimize local data exposure, but **it does not make network activity anonymous or untraceable**.
+Use the example workflow only after replacing the placeholder with an asset covered by your authorization. Active checks are intentionally limited to the configured scope.
 
-### What the application does
+## Privacy and OPSEC
+
+R3C0N-TOOL reduces unnecessary local data collection, but **it does not make network activity anonymous, invisible, or untraceable**.
+
+### Local protections
 
 - No telemetry, analytics, beaconing, automatic update checks, or background service.
-- No target, URL, command argument, response body, credential, or environment-variable value is written to application logs.
-- Logs contain timestamps, a small allowlisted command category, and sanitized failure categories.
-- Unix-like scope, log, and report directories are created with owner-only permissions where supported; files use owner read/write permissions. Windows files inherit the current user's application-data ACLs.
-- Report filenames and local system profile output avoid exposing the full home-directory path.
-- HTTP and certificate-transparency requests disable user curl configuration files, restrict protocols, and apply timeouts; certificate-transparency response size is capped.
-- Scope updates use a private temporary file and a rename-based replacement.
+- Application logs omit target names, URLs, command arguments, response bodies, credentials, and environment-variable values.
+- Logs retain timestamps, limited command categories, and sanitized failure categories.
+- Unix-like private directories use owner-only permissions; private files use owner read/write permissions where supported.
+- Scope updates use a private temporary file and replacement operation.
+- Report and diagnostic files use create-new semantics to avoid accidental overwrites.
+- Diagnostic bundles contain platform/version metadata and logs; review them before sharing.
 
-### Network visibility you should understand
+### Network visibility
 
-- DNS lookups use the device's configured resolver. The resolver may log queried names.
-- Certificate-transparency searches send the requested domain to the public crt.sh service.
-- WHOIS queries send the requested domain to the relevant WHOIS service.
-- TCP and HTTP checks connect to the target and can be logged by the target, its provider, firewalls, and network operators.
-- curl honors the host's normal proxy environment settings. Disabling curl configuration files does not hide your IP address or override network policy.
-- The tool does not include VPN, Tor, proxy rotation, traffic obfuscation, stealth scanning, or identity-hiding features.
+- DNS queries go to the device's configured resolver, which may log queried names.
+- Certificate-transparency lookups send the requested domain to the public crt.sh service.
+- WHOIS lookups send the requested domain to the relevant WHOIS service.
+- TCP and HTTP checks connect to the target and may be logged by the target, hosting provider, firewalls, and network operators.
+- HTTP requests use the host's normal proxy environment settings. Disabling curl configuration files does not hide your IP address.
+- The application does not provide VPN, Tor, proxy rotation, traffic obfuscation, or identity-hiding features.
 
-Do not submit private hostnames, internal-only domains, customer data, or sensitive engagement details to public OSINT services. Use an approved internal process for confidential assets.
+Do not send confidential internal hostnames, customer data, or sensitive engagement details to public OSINT services. Use an approved internal process for private assets.
 
 ### Local data locations
 
-- Configuration/scope: platform configuration directory under `r3c0n/`.
+- Configuration and scope: platform configuration directory under `r3c0n/`.
 - Logs and diagnostic bundles: platform state directory under `r3c0n/logs/`.
 - Reports: platform data directory under `r3c0n/reports/`.
 
-On Unix-like systems, the defaults are `~/.config/r3c0n`, `~/.local/state/r3c0n`, and `~/.local/share/r3c0n` unless the matching XDG environment variables are set. On Windows, application data is kept below `%APPDATA%\r3c0n` or `%LOCALAPPDATA%\r3c0n`.
+On Unix-like systems, defaults are `~/.config/r3c0n`, `~/.local/state/r3c0n`, and `~/.local/share/r3c0n`, unless the matching XDG environment variables are set. On Windows, application data is kept below the current user's `%APPDATA%` or `%LOCALAPPDATA%` directories.
 
-Review diagnostic bundles before sharing them. They contain timestamps and platform metadata even though target names and command arguments are excluded.
-
-## Security hardening
+## Security design
 
 - Rust forbids unsafe code and denies ignored `must_use` results.
-- Release builds enable LTO, strip symbols, use a single codegen unit, abort on panic, and enable integer overflow checks.
-- Active checks require exact allowlist membership or a true subdomain match.
-- HTTP(S) URL parsing rejects user-info and invalid ports.
-- HTTP requests do not follow redirects; curl configuration files are disabled.
+- Active checks require configured scope and true root/subdomain matching.
+- HTTP URL parsing rejects user-info and invalid ports.
+- HTTP redirects are not followed; curl user configuration is disabled for application requests.
+- Network requests apply timeouts and response-size limits where applicable.
 - TCP checks use a fixed 12-port list, connection timeouts, and pacing.
-- Scope configuration is validated, privately stored, and atomically replaced.
-- Local logs and reports use restrictive Unix permissions and collision-resistant file creation.
-- Build/test/Clippy/release checks run on Linux, macOS, and Windows in GitHub Actions.
+- Scope data is validated, privately stored, and safely replaced.
+- Local logs and reports use restrictive permissions and collision-resistant file creation.
+- Release builds enable LTO, stripped symbols, one codegen unit, abort-on-panic, and integer overflow checks.
 
-No security control replaces written authorization, careful review, or a safe test environment.
+These controls reduce risk; they do not replace written authorization, careful review, or testing in a safe environment. See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
-## Diagnostics
-
-```bash
-r3c0n logs path
-r3c0n logs show
-r3c0n logs collect
-r3c0n logs clear
-```
-
-A diagnostic bundle includes application version, OS, architecture, and active/rotated logs. Review it before sharing.
-
-## Development
+## Build and validate from source
 
 ```bash
 cargo fmt --all -- --check
@@ -229,21 +228,19 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo build --release --locked
 ```
 
-GitHub Actions tests Linux, macOS, and Windows.
+GitHub Actions runs formatting, tests, Clippy, and release builds on Linux, macOS, and Windows. Installer scripts are provided for those platforms, but end-to-end installation on every host/architecture should be independently validated before production deployment.
 
 ## Responsible use
 
-- Obtain written authorization before testing.
-- Keep every active check inside the agreed engagement scope.
-- Respect rate limits, service availability, and disclosure rules.
-- Do not access, disrupt, or modify systems without permission.
-- Use isolated local labs for security testing.
-- Never post access tokens, credentials, private target data, or unredacted diagnostic bundles in public issues.
-
-See [SECURITY.md](SECURITY.md) for vulnerability reporting.
+1. Obtain written authorization before testing.
+2. Keep all active checks within the agreed engagement scope.
+3. Respect rate limits, service availability, and disclosure requirements.
+4. Do not access, disrupt, or modify systems without permission.
+5. Use isolated labs for learning and security experiments.
+6. Never publish access tokens, credentials, private target data, or unredacted diagnostic bundles.
 
 ## License
 
-R3C0N-TOOL is licensed under **GNU GPL-3.0-only**. See [LICENSE](LICENSE) and the [official license text](https://www.gnu.org/licenses/gpl-3.0.html).
+R3C0N-TOOL is licensed under **GNU General Public License v3.0 only**. See [LICENSE](LICENSE) and the [official license text](https://www.gnu.org/licenses/gpl-3.0.html).
 
 Copyright (C) 2026 j4s3ph4 and contributors.
