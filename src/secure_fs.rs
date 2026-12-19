@@ -88,7 +88,10 @@ mod tests {
             .as_nanos();
         let path = std::env::temp_dir().join(format!("r3c0n-secure-mode-{nonce}.tmp"));
         write_private_file(&path, b"private").unwrap();
-        assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
         fs::remove_file(path).unwrap();
     }
 }
