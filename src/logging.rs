@@ -132,7 +132,14 @@ pub fn collect() -> Result<PathBuf, String> {
         "R3C0N-TOOL DIAGNOSTIC LOG BUNDLE\nGenerated: {}\nVersion: {}\nOS: {}\nArchitecture: {}\n\nPREVIOUS ROTATED LOG\n{}\nACTIVE LOG\n{}",
         timestamp(), env!("CARGO_PKG_VERSION"), env::consts::OS, env::consts::ARCH, previous, log
     );
-    let path = directory.join(format!("r3c0n-diagnostics-{}-{}.txt", timestamp(), std::process::id()));
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    let path = directory.join(format!(
+        "r3c0n-diagnostics-{nonce}-{}.txt",
+        std::process::id()
+    ));
     crate::secure_fs::write_private_file(&path, report.as_bytes())
         .map_err(|error| format!("Cannot write private diagnostic bundle: {error}"))?;
     Ok(path)
