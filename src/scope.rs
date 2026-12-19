@@ -18,22 +18,35 @@ fn config_path() -> PathBuf {
 
 fn valid_domain(input: &str) -> bool {
     let host = input.trim().trim_end_matches('.');
-    !host.is_empty() && host.len() <= 253
-        && host.split('.').all(|label| !label.is_empty() && label.len() <= 63
-            && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
-            && !label.starts_with('-') && !label.ends_with('-'))
+    !host.is_empty()
+        && host.len() <= 253
+        && host.split('.').all(|label| {
+            !label.is_empty()
+                && label.len() <= 63
+                && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+        })
 }
 
 pub fn list() -> Result<Vec<String>, String> {
     let path = config_path();
-    if !path.exists() { return Ok(Vec::new()); }
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
     let body = fs::read_to_string(path).map_err(|e| format!("Cannot read scope: {e}"))?;
-    Ok(body.lines().map(str::trim).filter(|s| !s.is_empty() && !s.starts_with('#'))
-        .map(str::to_string).collect())
+    Ok(body
+        .lines()
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.starts_with('#'))
+        .map(str::to_string)
+        .collect())
 }
 
 pub fn add(domain: &str) -> Result<(), String> {
-    if !valid_domain(domain) { return Err("Enter a valid domain".into()); }
+    if !valid_domain(domain) {
+        return Err("Enter a valid domain".into());
+    }
     let mut entries = list()?;
     let normalized = domain.to_ascii_lowercase();
     if entries.iter().any(|v| v.eq_ignore_ascii_case(&normalized)) {
@@ -57,7 +70,9 @@ fn matches_scope(domain: &str, entries: &[String]) -> bool {
 }
 
 pub fn require(domain: &str) -> Result<(), String> {
-    if !valid_domain(domain) { return Err("Invalid domain".into()); }
+    if !valid_domain(domain) {
+        return Err("Invalid domain".into());
+    }
     let entries = list()?;
     if matches_scope(domain, &entries) {
         Ok(())
