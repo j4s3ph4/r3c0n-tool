@@ -1,42 +1,19 @@
 #!/usr/bin/env bash
-set -e
-echo "[r3c0n-tool] Installing from github.com/j4s3ph4/r3c0n-tool..."
-
-# detect Termux or Linux
-if [ -n "$PREFIX" ] && [[ "$PREFIX" == *"com.termux"* ]]; then
-  echo "[*] Termux detected"
-  pkg update -y -q
-  pkg install -y python git golang -q
+set -Eeuo pipefail
+REPO="https://github.com/j4s3ph4/r3c0n-tool.git"
+DIR="${R3C0N_DIR:-$HOME/r3c0n-tool}"
+if [[ -n "${PREFIX:-}" && "$PREFIX" == *"com.termux"* ]]; then
+  pkg update -y
+  pkg install -y git rust curl
 else
-  echo "[*] Linux/macOS detected"
-  sudo apt update -qq 2>/dev/null || true
-  sudo apt install -y python3-pip git golang -qq 2>/dev/null || true
+  command -v cargo >/dev/null 2>&1 || { echo "Rust/Cargo is required. Install Rust, then rerun." >&2; exit 1; }
+  command -v git >/dev/null 2>&1 || { echo "Git is required." >&2; exit 1; }
+  command -v curl >/dev/null 2>&1 || { echo "curl is required." >&2; exit 1; }
 fi
-
-export PATH=$PATH:~/go/bin:$HOME/.local/bin:/data/data/com.termux/files/usr/bin
-
-echo "[*] Installing Python deps..."
-pip install textual requests --quiet 2>/dev/null || pip3 install textual requests --quiet
-
-echo "[*] Installing Go recon tools..."
-go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest 2>/dev/null || true
-go install github.com/projectdiscovery/httpx/cmd/httpx@latest 2>/dev/null || true
-go install github.com/projectdiscovery/katana/cmd/katana@latest 2>/dev/null || true
-go install github.com/lc/gau/v2/cmd/gau@latest 2>/dev/null || true
-
-# clone or update
-DIR="$HOME/r3c0n-tool"
-if [ -d "$DIR" ]; then
-  echo "[*] Updating existing $DIR"
-  cd $DIR && git pull -q 2>/dev/null || true
-else
-  echo "[*] Cloning to $DIR"
-  git clone https://github.com/j4s3ph4/r3c0n-tool.git $DIR -q
-fi
-
-chmod +x $DIR/*.sh $DIR/*.py 2>/dev/null || true
-
-echo ""
-echo "✅ Done!"
-echo "Run: cd ~/r3c0n-tool && ./r3c0n.sh"
-echo "Or:  python3 ~/r3c0n-tool/r3c0n.py"
+if [[ -d "$DIR/.git" ]]; then git -C "$DIR" pull --ff-only; else git clone "$REPO" "$DIR"; fi
+cd "$DIR"
+cargo build --release
+mkdir -p "$HOME/.local/bin"
+install -m 0755 target/release/r3c0n "$HOME/.local/bin/r3c0n"
+echo "[+] Installed. Run: r3c0n"
+echo "    Add $HOME/.local/bin to PATH if needed."
