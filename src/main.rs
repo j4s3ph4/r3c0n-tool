@@ -1,14 +1,14 @@
 mod osint;
 mod ports;
-mod scope;\n
+mod scope;
+
 use std::{
-    env,
-    fs,
+    env, fs,
     io::{self, Write},
     net::ToSocketAddrs,
     path::PathBuf,
     process::{Command, Stdio},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 const GREEN: &str = "\x1b[92m";
@@ -23,7 +23,7 @@ fn banner() {
     println!(" | |_) | |_ \\| | | | | |  \\| |");
     println!(" |  _ < ___) | |_| |_| | |\\  |");
     println!(" |_| \\_\\____/ \\____\\___/|_| \\_|");
-    println!("       R3C0N-TOOL v2.0 // RUST");
+    println!("       R3C0N-TOOL v2.1 // RUST");
     println!("{RESET}{DIM}       TERMUX • LINUX • macOS{RESET}");
     println!();
 }
@@ -33,74 +33,61 @@ fn usage() {
     println!("Usage:");
     println!("  r3c0n                         Interactive menu");
     println!("  r3c0n info                    System information");
-    println!("  r3c0n dns <domain>            Resolve DNS records");
-    println!("  r3c0n headers <https-url>     Inspect HTTP response headers");
-    println!("  r3c0n web <https-url>         Check HTTP reachability and security headers");
-    println!("  r3c0n report <domain>         Save a basic reconnaissance report");
-    println!("  r3c0n scope add <domain>      Add an authorized domain to scope");
+    println!("  r3c0n dns <domain>            Resolve DNS");
+    println!("  r3c0n scope add <domain>      Add an authorized domain");
     println!("  r3c0n scope list              Show configured scope");
-    println!("  r3c0n scan <domain>           Rate-limited common TCP-port check (in-scope only)");
-    println!("  r3c0n osint <domain>          Passive certificate-transparency and WHOIS lookup");
+    println!("  r3c0n osint <domain>          Passive CT-log and WHOIS lookup");
+    println!("  r3c0n scan <domain>           Rate-limited common TCP-port check");
+    println!("  r3c0n web <https-url>         HTTP headers and security-header audit");
+    println!("  r3c0n report <domain>         Save a DNS report");
     println!();
-    println!("Only assess systems you own or are explicitly authorized to test.");
+    println!("Active checks require an explicit authorized scope entry.");
 }
 
 fn valid_domain(input: &str) -> bool {
     let host = input.trim().trim_end_matches('.');
-    !host.is_empty()
-        && host.len() <= 253
-        && !host.starts_with('-')
-        && host.split('.').all(|label| {
-            !label.is_empty()
-                && label.len() <= 63
-                && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
-                && !label.starts_with('-')
-                && !label.ends_with('-')
-        })
+    !host.is_empty() && host.len() <= 253
+        && host.split('.').all(|label| !label.is_empty() && label.len() <= 63
+            && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+            && !label.starts_with('-') && !label.ends_with('-'))
 }
 
-fn parse_url(input: &str) -> Result<String, String> {
+fn parse_url(input: &str) -> Result<(String, String), String> {
     let value = input.trim();
-    let rest = value
-        .strip_prefix("https://")
+    let rest = value.strip_prefix("https://")
         .or_else(|| value.strip_prefix("http://"))
         .ok_or("URL must begin with http:// or https://")?;
     let authority = rest.split('/').next().unwrap_or("");
-    let host = authority.split(':').next().unwrap_or("");
-    if authority.is_empty() || authority.contains('@') || !valid_domain(host) {
-        return Err("Invalid URL host".into());
+    if authority.is_empty() || authority.contains('@') {
+        return Err("Invalid URL authority".into());
     }
-    Ok(value.to_string())
+    let host_port = authority.rsplit('@').next().unwrap_or(authority);
+    let host = host_port.split(':').next().unwrap_or("").trim_matches(['[', ']']);
+    if !valid_domain(host) {
+        return Err("A valid DNS hostname is required".into());
+    }
+    Ok((value.to_string(), host.to_ascii_lowercase()))
 }
 
 fn dns_lookup(domain: &str) -> Result<Vec<String>, String> {
-    if !valid_domain(domain) {
-        return Err("Invalid domain name".into());
-    }
-    let resolved = (domain, 0)
-        .to_socket_addrs()
+    if !valid_domain(domain) { return Err("Invalid domain name".into()); }
+    let resolved = (domain, 0).to_socket_addrs()
         .map_err(|e| format!("DNS lookup failed: {e}"))?;
     let mut addresses: Vec<String> = resolved.map(|a| a.ip().to_string()).collect();
     addresses.sort();
     addresses.dedup();
-    if addresses.is_empty() {
-        return Err("No addresses returned".into());
-    }
+    if addresses.is_empty() { return Err("No addresses returned".into()); }
     Ok(addresses)
 }
 
 fn curl_headers(url: &str) -> Result<String, String> {
-    let url = parse_url(url)?;
-    if Command::new("curl").arg("--version").stdout(Stdio::null()).stderr(Stdio::null()).status().is_err() {
-        return Err("curl is required. Install it with: pkg install curl".into());
-    }
+    let (url, host) = parse_url(url)?;
+    scope::require(&host)?;
     let output = Command::new("curl")
         .args(["--silent", "--show-error", "--head", "--location",
-               "--max-time", "20", "--connect-timeout", "8",
-               "--max-redirs", "5", "--proto", "=http,https",
-               "--proto-redir", "=http,https", &url])
-        .output()
-        .map_err(|e| format!("Could not start curl: {e}"))?;
+            "--max-time", "20", "--connect-timeout", "8", "--max-redirs", "3",
+            "--proto", "=http,https", "--proto-redir", "=http,https", &url])
+        .output().map_err(|e| format!("Could not start curl: {e}"))?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
     }
@@ -133,29 +120,27 @@ fn system_info() {
     println!("Family: {}", env::consts::FAMILY);
     println!("Current directory: {}", env::current_dir().unwrap_or_default().display());
     println!("HOME: {}", env::var("HOME").unwrap_or_else(|_| "not set".into()));
-    println!("Rust tool: {}", env!("CARGO_PKG_VERSION"));
-    println!("Unix time: {}", SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
+    println!("Version: {}", env!("CARGO_PKG_VERSION"));
+    println!("Unix time: {}", SystemTime::now().duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs()).unwrap_or(0));
 }
 
-fn web_check(url: &str) -> Result<String, String> {
+fn web_check(url: &str) -> Result<(), String> {
     let headers = curl_headers(url)?;
     println!("{GREEN}HTTP RESPONSE{RESET}\n{headers}");
     println!("{GREEN}SECURITY HEADER OBSERVATIONS{RESET}");
-    for line in security_summary(&headers) {
-        println!("{line}");
-    }
-    Ok(headers)
+    for line in security_summary(&headers) { println!("{line}"); }
+    Ok(())
 }
 
 fn report_dir() -> PathBuf {
-    env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join("r3c0n-reports")
+    env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
+        .join("r3c0n-reports")
 }
 
 fn write_report(domain: &str) -> Result<PathBuf, String> {
-    if !valid_domain(domain) {
-        return Err("Invalid domain name".into());
-    }
-    let mut report = format!("R3C0N-TOOL v2.0 REPORT\nTarget: {domain}\nGenerated: {}\n\n",
+    if !valid_domain(domain) { return Err("Invalid domain name".into()); }
+    let mut report = format!("R3C0N-TOOL v2.1 REPORT\nTarget: {domain}\nGenerated: {}\n\n",
         SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
     match dns_lookup(domain) {
         Ok(ips) => {
@@ -166,7 +151,9 @@ fn write_report(domain: &str) -> Result<PathBuf, String> {
     }
     let dir = report_dir();
     fs::create_dir_all(&dir).map_err(|e| format!("Cannot create report directory: {e}"))?;
-    let safe_name: String = domain.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' }).collect();
+    let safe_name: String = domain.chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' })
+        .collect();
     let path = dir.join(format!("{safe_name}-{}.txt",
         SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)));
     fs::write(&path, report).map_err(|e| format!("Cannot write report: {e}"))?;
@@ -186,9 +173,11 @@ fn interactive() {
         banner();
         println!("{GREEN}[01] System profile");
         println!("[02] DNS lookup");
-        println!("[03] HTTP security-header check");
+        println!("[03] HTTP security-header audit (in-scope)");
         println!("[04] Generate DNS report");
         println!("[05] Show authorized scope");
+        println!("[06] Passive OSINT (in-scope)");
+        println!("[07] TCP connect check (in-scope)");
         println!("[00] Exit{RESET}");
         let choice = match prompt("\nr3c0n > ") {
             Ok(v) => v,
@@ -214,7 +203,18 @@ fn interactive() {
                 },
                 Err(e) => eprintln!("{e}"),
             },
-            "5" | "05" => match scope::list() { Ok(items) => for item in items { println!("{GREEN}{item}{RESET}"); }, Err(e) => eprintln!("{RED}{e}{RESET}") },
+            "5" | "05" => match scope::list() {
+                Ok(items) => for item in items { println!("{GREEN}{item}{RESET}"); },
+                Err(e) => eprintln!("{RED}{e}{RESET}"),
+            },
+            "6" | "06" => match prompt("In-scope domain: ") {
+                Ok(domain) => if let Err(e) = run_osint(&domain) { eprintln!("{RED}{e}{RESET}"); },
+                Err(e) => eprintln!("{e}"),
+            },
+            "7" | "07" => match prompt("In-scope domain: ") {
+                Ok(domain) => if let Err(e) = run_scan(&domain) { eprintln!("{RED}{e}{RESET}"); },
+                Err(e) => eprintln!("{e}"),
+            },
             "0" | "00" | "q" | "quit" | "exit" => break,
             _ => println!("{RED}Unknown selection.{RESET}"),
         }
@@ -222,34 +222,50 @@ fn interactive() {
     }
 }
 
+fn run_osint(domain: &str) -> Result<(), String> {
+    scope::require(domain)?;
+    println!("{GREEN}Certificate-transparency names for {domain}:{RESET}");
+    for name in osint::certificate_names(domain)? { println!("  {name}"); }
+    match osint::whois(domain) {
+        Ok(text) => println!("\nWHOIS\n{text}"),
+        Err(e) => eprintln!("WHOIS: {e}"),
+    }
+    Ok(())
+}
+
+fn run_scan(domain: &str) -> Result<(), String> {
+    scope::require(domain)?;
+    println!("{GREEN}Rate-limited TCP connect check: {domain}{RESET}");
+    for (port, open) in ports::scan(domain)? {
+        println!("{} {port}/tcp", if open { "[OPEN]" } else { "[closed|filtered]" });
+    }
+    Ok(())
+}
+
 fn run() -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
     match args.as_slice() {
         [] => { interactive(); Ok(()) }
-        [command] if command == "help" || command == "--help" || command == "-h" => { usage(); Ok(()) }
+        [command] if command == "help" || command == "--help" || command == "-h" => {
+            usage(); Ok(())
+        }
         [command] if command == "info" => { system_info(); Ok(()) }
         [command, domain] if command == "dns" => {
             for ip in dns_lookup(domain)? { println!("{ip}"); }
             Ok(())
         }
-        [command, url] if command == "headers" || command == "web" => {
-            web_check(url).map(|_| ())
-        }
         [command, action, domain] if command == "scope" && action == "add" => {
             scope::add(domain)?;
-            println!("Added {domain} to authorized scope.");\n            Ok(())\n        }
+            println!("Added {domain} to authorized scope.");
+            Ok(())
+        }
         [command, action] if command == "scope" && action == "list" => {
-            for domain in scope::list()? { println!("{domain}"); }\n            Ok(())\n        }
-        [command, domain] if command == "scan" => {
-            scope::require(domain)?;
-            println!("Authorized, rate-limited TCP connect check: {domain}");
-            for (port, open) in ports::scan(domain)? {
-                println!("{} {port}/tcp", if open { "[OPEN]" } else { "[closed|filtered]" });\n            }\n            Ok(())\n        }
-        [command, domain] if command == "osint" => {
-            scope::require(domain)?;
-            println!("Passive certificate-transparency names for {domain}:");
-            for name in osint::certificate_names(domain)? { println!("  {name}"); }
-            match osint::whois(domain) { Ok(text) => println!("\\nWHOIS\\n{text}"), Err(e) => eprintln!("WHOIS: {e}") }\n            Ok(())\n        }
+            for domain in scope::list()? { println!("{domain}"); }
+            Ok(())
+        }
+        [command, domain] if command == "scan" => run_scan(domain),
+        [command, domain] if command == "osint" => run_osint(domain),
+        [command, url] if command == "web" || command == "headers" => web_check(url),
         [command, domain] if command == "report" => {
             let path = write_report(domain)?;
             println!("Report saved: {}", path.display());
@@ -286,8 +302,8 @@ mod tests {
 
     #[test]
     fn accepts_http_and_https_urls() {
-        assert_eq!(parse_url("https://example.com").unwrap(), "https://example.com");
-        assert_eq!(parse_url("http://example.com/path").unwrap(), "http://example.com/path");
+        assert_eq!(parse_url("https://example.com").unwrap().0, "https://example.com");
+        assert_eq!(parse_url("http://example.com/path").unwrap().0, "http://example.com/path");
     }
 
     #[test]
