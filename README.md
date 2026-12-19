@@ -47,7 +47,7 @@ Install Termux from a trusted source, then paste:
 ```bash
 pkg update -y
 pkg install -y git rust curl
-git clone --depth 1 --branch feat/rust-termux-engine https://github.com/j4s3ph4/r3c0n-tool.git
+git clone --depth 1 --branch main https://github.com/j4s3ph4/r3c0n-tool.git
 cd r3c0n-tool
 bash install.sh
 ```
@@ -59,7 +59,7 @@ The binary is installed to `$PREFIX/bin/r3c0n`. WHOIS support is optional.
 Install Git, curl, a C build toolchain, and Rust/Cargo using your distribution packages or [rustup](https://rustup.rs/).
 
 ```bash
-git clone --depth 1 --branch feat/rust-termux-engine https://github.com/j4s3ph4/r3c0n-tool.git
+git clone --depth 1 --branch main https://github.com/j4s3ph4/r3c0n-tool.git
 cd r3c0n-tool
 bash install.sh
 ```
@@ -88,7 +88,7 @@ Install Xcode Command Line Tools, Git, curl, and Rust/Cargo:
 ```bash
 xcode-select --install
 brew install git curl
-git clone --depth 1 --branch feat/rust-termux-engine https://github.com/j4s3ph4/r3c0n-tool.git
+git clone --depth 1 --branch main https://github.com/j4s3ph4/r3c0n-tool.git
 cd r3c0n-tool
 bash install.sh
 ```
@@ -102,9 +102,9 @@ Install [Rust using rustup](https://rustup.rs/) with the MSVC toolchain, [Git fo
 In PowerShell:
 
 ```powershell
-git clone --depth 1 --branch feat/rust-termux-engine https://github.com/j4s3ph4/r3c0n-tool.git
+git clone --depth 1 --branch main https://github.com/j4s3ph4/r3c0n-tool.git
 Set-Location .\r3c0n-tool
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Ref feat/rust-termux-engine
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Ref main
 ```
 
 The executable is installed under `%LOCALAPPDATA%\Programs\r3c0n\r3c0n.exe`. Add that directory to your user PATH to run `r3c0n` from any terminal.
