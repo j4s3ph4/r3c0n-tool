@@ -4,14 +4,16 @@ pub fn certificate_names(domain: &str) -> Result<Vec<String>, String> {
     let query = format!("https://crt.sh/?q=%25.{domain}&output=json");
     let output = Command::new("curl")
         .args([
+            "--disable",
             "--fail",
             "--silent",
             "--show-error",
-            "--location",
             "--max-time",
             "25",
             "--connect-timeout",
             "8",
+            "--max-filesize",
+            "2097152",
             "--proto",
             "=https",
             "--proto-redir",
