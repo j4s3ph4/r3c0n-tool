@@ -1,4 +1,7 @@
-mod osint;\nmod ports;\nmod scope;\n\nuse std::{
+mod osint;
+mod ports;
+mod scope;\n
+use std::{
     env,
     fs,
     io::{self, Write},
@@ -33,7 +36,11 @@ fn usage() {
     println!("  r3c0n dns <domain>            Resolve DNS records");
     println!("  r3c0n headers <https-url>     Inspect HTTP response headers");
     println!("  r3c0n web <https-url>         Check HTTP reachability and security headers");
-    println!("  r3c0n report <domain>         Save a basic reconnaissance report");\n    println!("  r3c0n scope add <domain>      Add an authorized domain to scope");\n    println!("  r3c0n scope list              Show configured scope");\n    println!("  r3c0n scan <domain>           Rate-limited common TCP-port check (in-scope only)");\n    println!("  r3c0n osint <domain>          Passive certificate-transparency and WHOIS lookup");
+    println!("  r3c0n report <domain>         Save a basic reconnaissance report");
+    println!("  r3c0n scope add <domain>      Add an authorized domain to scope");
+    println!("  r3c0n scope list              Show configured scope");
+    println!("  r3c0n scan <domain>           Rate-limited common TCP-port check (in-scope only)");
+    println!("  r3c0n osint <domain>          Passive certificate-transparency and WHOIS lookup");
     println!();
     println!("Only assess systems you own or are explicitly authorized to test.");
 }
@@ -180,7 +187,8 @@ fn interactive() {
         println!("{GREEN}[01] System profile");
         println!("[02] DNS lookup");
         println!("[03] HTTP security-header check");
-        println!("[04] Generate DNS report");\n        println!("[05] Show authorized scope");
+        println!("[04] Generate DNS report");
+        println!("[05] Show authorized scope");
         println!("[00] Exit{RESET}");
         let choice = match prompt("\nr3c0n > ") {
             Ok(v) => v,
@@ -206,7 +214,8 @@ fn interactive() {
                 },
                 Err(e) => eprintln!("{e}"),
             },
-            "5" | "05" => match scope::list() { Ok(items) => for item in items { println!("{GREEN}{item}{RESET}"); }, Err(e) => eprintln!("{RED}{e}{RESET}") },\n            "0" | "00" | "q" | "quit" | "exit" => break,
+            "5" | "05" => match scope::list() { Ok(items) => for item in items { println!("{GREEN}{item}{RESET}"); }, Err(e) => eprintln!("{RED}{e}{RESET}") },
+            "0" | "00" | "q" | "quit" | "exit" => break,
             _ => println!("{RED}Unknown selection.{RESET}"),
         }
         let _ = prompt("\nPress ENTER to continue...");
@@ -226,7 +235,22 @@ fn run() -> Result<(), String> {
         [command, url] if command == "headers" || command == "web" => {
             web_check(url).map(|_| ())
         }
-        [command, action, domain] if command == "scope" && action == "add" => {\n            scope::add(domain)?;\n            println!("Added {domain} to authorized scope.");\n            Ok(())\n        }\n        [command, action] if command == "scope" && action == "list" => {\n            for domain in scope::list()? { println!("{domain}"); }\n            Ok(())\n        }\n        [command, domain] if command == "scan" => {\n            scope::require(domain)?;\n            println!("Authorized, rate-limited TCP connect check: {domain}");\n            for (port, open) in ports::scan(domain)? {\n                println!("{} {port}/tcp", if open { "[OPEN]" } else { "[closed|filtered]" });\n            }\n            Ok(())\n        }\n        [command, domain] if command == "osint" => {\n            scope::require(domain)?;\n            println!("Passive certificate-transparency names for {domain}:");\n            for name in osint::certificate_names(domain)? { println!("  {name}"); }\n            match osint::whois(domain) { Ok(text) => println!("\\nWHOIS\\n{text}"), Err(e) => eprintln!("WHOIS: {e}") }\n            Ok(())\n        }\n        [command, domain] if command == "report" => {
+        [command, action, domain] if command == "scope" && action == "add" => {
+            scope::add(domain)?;
+            println!("Added {domain} to authorized scope.");\n            Ok(())\n        }
+        [command, action] if command == "scope" && action == "list" => {
+            for domain in scope::list()? { println!("{domain}"); }\n            Ok(())\n        }
+        [command, domain] if command == "scan" => {
+            scope::require(domain)?;
+            println!("Authorized, rate-limited TCP connect check: {domain}");
+            for (port, open) in ports::scan(domain)? {
+                println!("{} {port}/tcp", if open { "[OPEN]" } else { "[closed|filtered]" });\n            }\n            Ok(())\n        }
+        [command, domain] if command == "osint" => {
+            scope::require(domain)?;
+            println!("Passive certificate-transparency names for {domain}:");
+            for name in osint::certificate_names(domain)? { println!("  {name}"); }
+            match osint::whois(domain) { Ok(text) => println!("\\nWHOIS\\n{text}"), Err(e) => eprintln!("WHOIS: {e}") }\n            Ok(())\n        }
+        [command, domain] if command == "report" => {
             let path = write_report(domain)?;
             println!("Report saved: {}", path.display());
             Ok(())
