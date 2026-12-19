@@ -76,7 +76,11 @@ pub fn classify_error(error: &str) -> &'static str {
         "DNS resolution failed"
     } else if error.contains("curl") || error.contains("HTTP") || error.contains("URL") {
         "HTTP or URL operation failed"
-    } else if error.contains("report") || error.contains("log") || error.contains("directory") || error.contains("file") {
+    } else if error.contains("report")
+        || error.contains("log")
+        || error.contains("directory")
+        || error.contains("file")
+    {
         "local file operation failed"
     } else if error.contains("WHOIS") {
         "optional WHOIS lookup failed"
@@ -152,8 +156,14 @@ mod tests {
 
     #[test]
     fn failure_logs_use_safe_categories_not_raw_error_text() {
-        assert_eq!(classify_error("DNS lookup failed: secret.example"), "DNS resolution failed");
-        assert_eq!(classify_error("Target is outside configured scope: private.example"), "scope validation or authorization check failed");
+        assert_eq!(
+            classify_error("DNS lookup failed: secret.example"),
+            "DNS resolution failed"
+        );
+        assert_eq!(
+            classify_error("Target is outside configured scope: private.example"),
+            "scope validation or authorization check failed"
+        );
     }
 
     #[test]
