@@ -5,7 +5,7 @@ mod scope;
 mod secure_fs;
 
 use std::{
-    env, fs,
+    env,
     io::{self, Write},
     net::ToSocketAddrs,
     path::PathBuf,
@@ -226,7 +226,8 @@ fn write_report(domain: &str) -> Result<PathBuf, String> {
         Err(e) => report.push_str(&format!("DNS ERROR: {e}\n")),
     }
     let dir = report_dir();
-    secure_fs::create_private_dir(&dir).map_err(|e| format!("Cannot create private report directory: {e}"))?;
+    secure_fs::create_private_dir(&dir)
+        .map_err(|e| format!("Cannot create private report directory: {e}"))?;
     let safe_name: String = domain
         .chars()
         .map(|c| {
