@@ -1,0 +1,120 @@
+use std::{
+    env, fs,
+    io::{self, Read},
+    path::PathBuf,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+const MAX_LOG_BYTES: u64 = 512 * 1024;
+
+pub fn log_dir() -> PathBuf {
+    #[cfg(windows)]
+    let base = env::var_os("LOCALAPPDATA")
+        .or_else(|| env::var_os("APPDATA"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+
+    #[cfg(not(windows))]
+    let base = env::var_os("XDG_STATE_HOME")
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local").join("state")))
+        .unwrap_or_else(|| PathBuf::from("."));
+
+    base.join("r3c0n").join("logs")
+}
+
+pub fn log_path() -> PathBuf {
+    log_dir().join("r3c0n.log")
+}
+
+fn timestamp() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs()).unwrap_or(0)
+}
+
+fn safe_message(message: &str) -> String {
+    message.chars()
+        .filter(|character| !character.is_control())
+        .take(240)
+        .collect()
+}
+
+pub fn record(level: &str, message: &str) -> io::Result<()> {
+    let directory = log_dir();
+    fs::create_dir_all(&directory)?;
+    let path = log_path();
+
+    if fs::metadata(&path).map(|metadata| metadata.len() > MAX_LOG_BYTES).unwrap_or(false) {
+        let previous = directory.join("r3c0n.log.1");
+        if previous.exists() {
+            fs::remove_file(&previous)?;
+        }
+        fs::rename(&path, previous)?;
+    }
+
+    let line = format!("{} [{}] {}\n", timestamp(), level, safe_message(message));
+    use std::io::Write;
+    let mut file = fs::OpenOptions::new().create(true).append(true).open(path)?;
+    file.write_all(line.as_bytes())
+}
+
+pub fn show() -> Result<String, String> {
+    let path = log_path();
+    fs::read_to_string(&path).map_err(|error| {
+        if error.kind() == io::ErrorKind::NotFound {
+            format!("No log file yet. Log path: {}", path.display())
+        } else {
+            format!("Cannot read log file: {error}")
+        }
+    })
+}
+
+pub fn clear() -> Result<(), String> {
+    let path = log_path();
+    match fs::remove_file(&path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("Cannot clear log file: {error}")),
+    }
+}
+
+pub fn collect() -> Result<PathBuf, String> {
+    let directory = log_dir();
+    fs::create_dir_all(&directory)
+        .map_err(|error| format!("Cannot create log directory: {error}"))?;
+
+    let log = match fs::File::open(log_path()) {
+        Ok(mut file) => {
+            let mut contents = String::new();
+            file.read_to_string(&mut contents)
+                .map_err(|error| format!("Cannot read log file: {error}"))?;
+            contents
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => String::from("(No application log has been written yet.)\n"),
+        Err(error) => return Err(format!("Cannot open log file: {error}")),
+    };
+
+    let report = format!(
+        "R3C0N-TOOL DIAGNOSTIC LOG BUNDLE\nGenerated: {}\nVersion: {}\nOS: {}\nArchitecture: {}\n\nAPPLICATION LOG\n{}",
+        timestamp(), env!("CARGO_PKG_VERSION"), env::consts::OS, env::consts::ARCH, log
+    );
+    let path = directory.join(format!("r3c0n-diagnostics-{}.txt", timestamp()));
+    fs::write(&path, report)
+        .map_err(|error| format!("Cannot write diagnostic bundle: {error}"))?;
+    Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_message;
+
+    #[test]
+    fn log_messages_cannot_inject_extra_lines() {
+        assert_eq!(safe_message("hello\n[ERROR] forged\tmessage"), "hello[ERROR] forgedmessage");
+    }
+
+    #[test]
+    fn log_messages_are_bounded() {
+        assert_eq!(safe_message(&"x".repeat(300)).len(), 240);
+    }
+}
