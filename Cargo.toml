@@ -1,6 +1,6 @@
 [package]
 name = "r3c0n-tool"
-version = "2.3.0"
+version = "2.4.0"
 edition = "2021"
 description = "Cross-platform OSINT and scoped security assessment toolkit"
 license = "GPL-3.0-only"
@@ -17,4 +17,9 @@ path = "src/main.rs"
 lto = true
 codegen-units = 1
 strip = true
+overflow-checks = true
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
 panic = "abort"
