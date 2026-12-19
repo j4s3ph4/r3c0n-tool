@@ -137,7 +137,7 @@ The HTTP audit reports whether selected headers were observed; it does not valid
 
 ## Application logs and diagnostics
 
-R3C0N-TOOL records minimal local lifecycle events and command success/failure status. It does **not** record command arguments, target domains, URLs, response bodies, credentials, or environment-variable values.
+R3C0N-TOOL records timestamps, allowlisted command categories, and sanitized failure categories. It does **not** record command arguments, target domains, URLs, response bodies, credentials, or environment-variable values.
 
 Commands:
 ```bash
