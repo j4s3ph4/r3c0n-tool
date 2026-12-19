@@ -147,7 +147,7 @@ r3c0n logs collect  # create a shareable diagnostic text bundle
 r3c0n logs clear    # delete the active log
 ```
 
-Logs are stored in the per-user application state directory: `$XDG_STATE_HOME/r3c0n/logs/` when configured, otherwise `~/.local/state/r3c0n/logs/` on Unix-like systems; Windows uses `%LOCALAPPDATA%\\r3c0n\\logs\\`. The active log rotates at approximately 512 KiB, retaining one previous log. Diagnostic bundles include app version, OS, architecture, and collected application log text. Review a bundle before sharing it because it may reveal local usage timing.
+Logs are stored in the per-user application state directory: `$XDG_STATE_HOME/r3c0n/logs/` when configured, otherwise `~/.local/state/r3c0n/logs/` on Unix-like systems; Windows uses `%LOCALAPPDATA%\r3c0n\logs\`. The active log rotates at approximately 512 KiB, retaining one previous log. Diagnostic bundles include app version, OS, architecture, and collected application log text. Review a bundle before sharing it because it may reveal local usage timing.
 
 ## Reports
 
