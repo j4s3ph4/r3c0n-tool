@@ -238,12 +238,12 @@ fn write_report(domain: &str) -> Result<PathBuf, String> {
             }
         })
         .collect();
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
     let path = dir.join(format!(
-        "{safe_name}-{}-{}.txt",
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0),
+        "{safe_name}-{nonce}-{}.txt",
         std::process::id()
     ));
     secure_fs::write_private_file(&path, report.as_bytes())
