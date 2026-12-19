@@ -1,3 +1,4 @@
+mod logging;
 mod osint;
 mod ports;
 mod scope;
@@ -23,7 +24,7 @@ fn banner() {
     println!(" | |_) | |_ \\| | | | | |  \\| |");
     println!(" |  _ < ___) | |_| |_| | |\\  |");
     println!(" |_| \\_\\____/ \\____\\___/|_| \\_|");
-    println!("       R3C0N-TOOL v2.1 // RUST");
+    println!("       R3C0N-TOOL v2.2 // RUST");
     println!("{RESET}{DIM}       TERMUX • LINUX • macOS{RESET}");
     println!();
 }
@@ -39,7 +40,8 @@ fn usage() {
     println!("  r3c0n osint <domain>          Passive CT-log and WHOIS lookup");
     println!("  r3c0n scan <domain>           Rate-limited common TCP-port check");
     println!("  r3c0n web <https-url>         HTTP headers and security-header audit");
-    println!("  r3c0n report <domain>         Save a DNS report");
+    println!("  r3c0n report <domain>         Save a DNS report
+  r3c0n logs [show|path|collect|clear]  Manage diagnostic logs");
     println!();
     println!("Active checks require an explicit authorized scope entry.");
 }
@@ -181,6 +183,7 @@ fn interactive() {
         println!("[05] Show authorized scope");
         println!("[06] Passive OSINT (in-scope)");
         println!("[07] TCP connect check (in-scope)");
+        println!("[08] Collect diagnostic logs");
         println!("[00] Exit{RESET}");
         let choice = match prompt("\nr3c0n > ") {
             Ok(v) => v,
@@ -217,6 +220,10 @@ fn interactive() {
             "7" | "07" => match prompt("In-scope domain: ") {
                 Ok(domain) => if let Err(e) = run_scan(&domain) { eprintln!("{RED}{e}{RESET}"); },
                 Err(e) => eprintln!("{e}"),
+            },
+            "8" | "08" => match logging::collect() {
+                Ok(path) => println!("{GREEN}[+] Diagnostic bundle: {}{RESET}", path.display()),
+                Err(e) => eprintln!("{RED}[!]{RESET} {e}"),
             },
             "0" | "00" | "q" | "quit" | "exit" => break,
             _ => println!("{RED}Unknown selection.{RESET}"),
@@ -274,14 +281,49 @@ fn run() -> Result<(), String> {
             println!("Report saved: {}", path.display());
             Ok(())
         }
+        [command] if command == "logs" => {
+            print!("{}", logging::show()?);
+            Ok(())
+        }
+        [command, action] if command == "logs" && action == "show" => {
+            print!("{}", logging::show()?);
+            Ok(())
+        }
+        [command, action] if command == "logs" && action == "path" => {
+            println!("{}", logging::log_path().display());
+            Ok(())
+        }
+        [command, action] if command == "logs" && action == "collect" => {
+            let path = logging::collect()?;
+            println!("Diagnostic bundle saved: {}", path.display());
+            Ok(())
+        }
+        [command, action] if command == "logs" && action == "clear" => {
+            logging::clear()?;
+            println!("Application log cleared.");
+            Ok(())
+        }
         _ => { usage(); Err("Invalid arguments".into()) }
     }
 }
 
 fn main() {
-    if let Err(error) = run() {
-        eprintln!("{RED}[ERROR]{RESET} {error}");
-        std::process::exit(1);
+    let args: Vec<String> = env::args().skip(1).collect();
+    let clearing_logs = matches!(args.as_slice(), [command, action] if command == "logs" && action == "clear");
+    if !clearing_logs {
+        let _ = logging::record("INFO", "application started");
+    }
+    match run() {
+        Ok(()) => {
+            if !clearing_logs {
+                let _ = logging::record("INFO", "command completed");
+            }
+        }
+        Err(error) => {
+            let _ = logging::record("ERROR", "command failed; details remain in terminal output");
+            eprintln!("{RED}[ERROR]{RESET} {error}");
+            std::process::exit(1);
+        }
     }
 }
 
