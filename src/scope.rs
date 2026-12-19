@@ -1,6 +1,6 @@
 use std::{env, fs, path::PathBuf};
 
-pub fn config_path() -> PathBuf {
+fn config_path() -> PathBuf {
     env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
         .join(".config").join("r3c0n").join("scope.txt")
 }
