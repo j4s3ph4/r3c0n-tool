@@ -38,8 +38,9 @@ pub fn list() -> Result<Vec<String>, String> {
     Ok(body
         .lines()
         .map(str::trim)
-        .filter(|s| !s.is_empty() && !s.starts_with('#'))
-        .map(str::to_string)
+        .filter(|entry| !entry.is_empty() && !entry.starts_with('#'))
+        .filter(|entry| valid_domain(entry))
+        .map(|entry| entry.trim_end_matches('.').to_ascii_lowercase())
         .collect())
 }
 
@@ -54,11 +55,32 @@ pub fn add(domain: &str) -> Result<(), String> {
     }
     entries.push(normalized);
     let path = config_path();
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("Cannot create config directory: {e}"))?;
+    let parent = path.parent().ok_or("Invalid scope configuration path")?;
+    crate::secure_fs::create_private_dir(parent)
+        .map_err(|e| format!("Cannot create private config directory: {e}"))?;
+
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| format!("System clock error: {e}"))?
+        .as_nanos();
+    let temporary = parent.join(format!(
+        "scope-{}-{nonce}.tmp",
+        std::process::id()
+    ));
+    crate::secure_fs::write_private_file(
+        &temporary,
+        format!("{}\n", entries.join("\n")).as_bytes(),
+    )
+    .map_err(|e| format!("Cannot write private scope file: {e}"))?;
+
+    #[cfg(windows)]
+    if path.exists() {
+        fs::remove_file(&path)
+            .map_err(|e| format!("Cannot replace existing scope file: {e}"))?;
     }
-    fs::write(&path, format!("{}\n", entries.join("\n")))
-        .map_err(|e| format!("Cannot save scope: {e}"))
+
+    fs::rename(&temporary, &path)
+        .map_err(|e| format!("Cannot atomically update scope file: {e}"))
 }
 
 fn matches_scope(domain: &str, entries: &[String]) -> bool {
