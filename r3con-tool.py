@@ -1,37 +1,31 @@
 #!/usr/bin/env python3
+"""Compatibility launcher for the Rust R3C0N-TOOL CLI.
+
+The supported application is the Rust binary named r3c0n. This shim
+forwards arguments without a shell and never evaluates user-provided input.
 """
-r3c0n-tool - Full Recon TUI
-github.com/j4s3ph4/r3c0n-tool
-For authorized testing only.
-"""
-import subprocess, datetime, pathlib, json, shutil, sys
-from textual.app import App, ComposeResult
-from textual.widgets import Header, Footer, Input, Button, Static, ListView, ListItem, Label, TabbedContent, TabPane, DataTable
-from textual.containers import Horizontal, Vertical
+import shutil
+import subprocess
+import sys
 
-HOME = pathlib.Path.home()
-REPORT_DIR = HOME / "reports"
-REPORT_DIR.mkdir(exist_ok=True)
 
-ASCII = """
- █▀█ █▀▀ █▀▀ █▀█ █▄░█
- █▀▄ █▄▄ █▄▄ █▄█ █░▀█
- A minimal recon TUI
-"""
+def main() -> int:
+    executable = shutil.which("r3c0n")
+    if executable is None:
+        print(
+            "R3C0N-TOOL is now maintained as a Rust CLI. "
+            "Install it with install.sh (Unix/Termux) or install.ps1 (Windows), "
+            "then run r3c0n.",
+            file=sys.stderr,
+        )
+        return 127
 
-def has(cmd): return shutil.which(cmd) is not None
-
-def run(cmd, timeout=600):
     try:
-        p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
-        return p.stdout + p.stderr
-    except Exception as e:
-        return f"[!] {e}"
+        return subprocess.run([executable, *sys.argv[1:]], check=False).returncode
+    except OSError as error:
+        print(f"Could not start r3c0n: {error}", file=sys.stderr)
+        return 1
 
-class ReconApp(App):
-    CSS = """
-    Screen { background: #0f0f0f; }
-    #banner { color: #ffffff; text-style: bold; dock: top; height: 6; }
-    #target { width: 1fr; }
-    #run { width: 16; }
-    TabbedContent { height
+
+if __name__ == "__main__":
+    raise SystemExit(main())
