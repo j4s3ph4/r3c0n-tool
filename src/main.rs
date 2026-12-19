@@ -3,7 +3,7 @@ use std::{
     fs,
     io::{self, Write},
     net::ToSocketAddrs,
-    path::{Path, PathBuf},
+    path::PathBuf,
     process::{Command, Stdio},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
