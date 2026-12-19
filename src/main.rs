@@ -2,6 +2,7 @@ mod logging;
 mod osint;
 mod ports;
 mod scope;
+mod secure_fs;
 
 use std::{
     env, fs,
@@ -24,7 +25,7 @@ fn banner() {
     println!(" | |_) | |_ \\| | | | | |  \\| |");
     println!(" |  _ < ___) | |_| |_| | |\\  |");
     println!(" |_| \\_\\____/ \\____\\___/|_| \\_|");
-    println!("       R3C0N-TOOL v2.2 // RUST");
+    println!("       R3C0N-TOOL v{} // RUST", env!("CARGO_PKG_VERSION"));
     println!("{RESET}{DIM}       TERMUX • LINUX • macOS • WINDOWS{RESET}");
     println!();
 }
@@ -106,6 +107,7 @@ fn curl_headers(url: &str) -> Result<String, String> {
     scope::require(&host)?;
     let output = Command::new("curl")
         .args([
+            "--disable",
             "--silent",
             "--show-error",
             "--head",
@@ -113,6 +115,8 @@ fn curl_headers(url: &str) -> Result<String, String> {
             "20",
             "--connect-timeout",
             "8",
+            "--max-filesize",
+            "1048576",
             "--proto",
             "=http,https",
             "--proto-redir",
@@ -155,12 +159,12 @@ fn system_info() {
     println!("Architecture: {}", env::consts::ARCH);
     println!("Family: {}", env::consts::FAMILY);
     println!(
-        "Current directory: {}",
-        env::current_dir().unwrap_or_default().display()
+        "Working directory available: {}",
+        env::current_dir().is_ok()
     );
     println!(
-        "HOME: {}",
-        env::var("HOME").unwrap_or_else(|_| "not set".into())
+        "User home configured: {}",
+        env::var_os("HOME").or_else(|| env::var_os("USERPROFILE")).is_some()
     );
     println!("Version: {}", env!("CARGO_PKG_VERSION"));
     println!(
@@ -183,11 +187,21 @@ fn web_check(url: &str) -> Result<(), String> {
 }
 
 fn report_dir() -> PathBuf {
-    env::var_os("HOME")
+    #[cfg(windows)]
+    let base = env::var_os("LOCALAPPDATA")
         .or_else(|| env::var_os("USERPROFILE"))
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("r3c0n-reports")
+        .unwrap_or_else(|| PathBuf::from("."));
+
+    #[cfg(not(windows))]
+    let base = env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| {
+            env::var_os("HOME").map(|home| PathBuf::from(home).join(".local").join("share"))
+        })
+        .unwrap_or_else(|| PathBuf::from("."));
+
+    base.join("r3c0n").join("reports")
 }
 
 fn write_report(domain: &str) -> Result<PathBuf, String> {
@@ -212,7 +226,7 @@ fn write_report(domain: &str) -> Result<PathBuf, String> {
         Err(e) => report.push_str(&format!("DNS ERROR: {e}\n")),
     }
     let dir = report_dir();
-    fs::create_dir_all(&dir).map_err(|e| format!("Cannot create report directory: {e}"))?;
+    secure_fs::create_private_dir(&dir).map_err(|e| format!("Cannot create private report directory: {e}"))?;
     let safe_name: String = domain
         .chars()
         .map(|c| {
@@ -224,13 +238,15 @@ fn write_report(domain: &str) -> Result<PathBuf, String> {
         })
         .collect();
     let path = dir.join(format!(
-        "{safe_name}-{}.txt",
+        "{safe_name}-{}-{}.txt",
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_secs())
-            .unwrap_or(0)
+            .unwrap_or(0),
+        std::process::id()
     ));
-    fs::write(&path, report).map_err(|e| format!("Cannot write report: {e}"))?;
+    secure_fs::write_private_file(&path, report.as_bytes())
+        .map_err(|e| format!("Cannot write private report: {e}"))?;
     Ok(path)
 }
 
