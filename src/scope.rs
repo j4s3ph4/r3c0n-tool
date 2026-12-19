@@ -37,16 +37,39 @@ pub fn add(domain: &str) -> Result<(), String> {
         .map_err(|e| format!("Cannot save scope: {e}"))
 }
 
+fn matches_scope(domain: &str, entries: &[String]) -> bool {
+    let target = domain.trim_end_matches('.').to_ascii_lowercase();
+    entries.iter().any(|entry| {
+        let base = entry.trim_end_matches('.').to_ascii_lowercase();
+        target == base || target.ends_with(&format!(".{base}"))
+    })
+}
+
 pub fn require(domain: &str) -> Result<(), String> {
     if !valid_domain(domain) { return Err("Invalid domain".into()); }
-    let target = domain.trim_end_matches('.').to_ascii_lowercase();
     let entries = list()?;
-    if entries.iter().any(|base| {
-        let base = base.trim_end_matches('.').to_ascii_lowercase();
-        target == base || target.ends_with(&format!(".{base}"))
-    }) {
+    if matches_scope(domain, &entries) {
         Ok(())
     } else {
         Err(format!("Target is outside configured scope. Add an authorized domain with: r3c0n scope add {domain}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::matches_scope;
+
+    #[test]
+    fn scope_matches_root_and_subdomains() {
+        let entries = vec!["example.com".to_string()];
+        assert!(matches_scope("example.com", &entries));
+        assert!(matches_scope("api.example.com", &entries));
+    }
+
+    #[test]
+    fn scope_rejects_suffix_lookalikes() {
+        let entries = vec!["example.com".to_string()];
+        assert!(!matches_scope("notexample.com", &entries));
+        assert!(!matches_scope("example.com.attacker.test", &entries));
     }
 }
