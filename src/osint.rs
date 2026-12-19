@@ -12,15 +12,14 @@ pub fn certificate_names(domain: &str) -> Result<Vec<String>, String> {
     }
     let body = String::from_utf8_lossy(&output.stdout);
     let mut names = Vec::new();
-    for line in body.lines() {
-        if let Some((_, tail)) = line.split_once("\"name_value\":\"") {
-            if let Some((value, _)) = tail.split_once('"') {
-                for name in value.replace("\\n", "\n").lines() {
-                    let name = name.trim().trim_start_matches("*.").to_ascii_lowercase();
-                    if !name.is_empty() && (name == domain || name.ends_with(&format!(".{domain}")))
-                        && !names.contains(&name) {
-                        names.push(name);
-                    }
+    for entry in body.split("\\\"name_value\\\":\\\"").skip(1) {
+        if let Some((value, _)) = entry.split_once('"') {
+            for name in value.replace("\\\\n", "\\n").lines() {
+                let name = name.trim().trim_start_matches("*.").to_ascii_lowercase();
+                if !name.is_empty()
+                    && (name == domain || name.ends_with(&format!(".{domain}")))
+                    && !names.contains(&name) {
+                    names.push(name);
                 }
             }
         }
