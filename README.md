@@ -107,7 +107,7 @@ Set-Location .\r3c0n-tool
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Ref feat/rust-termux-engine
 ```
 
-The executable is installed under `%LOCALAPPDATA%\Programs\r3c0n\r3c0n.exe`. Add that directory to your user PATH to run `r3c0n) from any terminal.
+The executable is installed under `%LOCALAPPDATA%\Programs\r3c0n\r3c0n.exe`. Add that directory to your user PATH to run `r3c0n` from any terminal.
 
 ### Installer behavior
 
