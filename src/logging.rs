@@ -69,6 +69,26 @@ pub fn record(level: &str, message: &str) -> io::Result<()> {
     file.write_all(line.as_bytes())
 }
 
+pub fn classify_error(error: &str) -> &'static str {
+    if error.contains("scope") || error.contains("outside configured scope") {
+        "scope validation or authorization check failed"
+    } else if error.contains("DNS") || error.contains("resolve") {
+        "DNS resolution failed"
+    } else if error.contains("curl") || error.contains("HTTP") || error.contains("URL") {
+        "HTTP or URL operation failed"
+    } else if error.contains("report") || error.contains("log") || error.contains("directory") || error.contains("file") {
+        "local file operation failed"
+    } else if error.contains("WHOIS") {
+        "optional WHOIS lookup failed"
+    } else {
+        "command failed; inspect terminal output"
+    }
+}
+
+pub fn record_failure(error: &str) -> io::Result<()> {
+    record("ERROR", classify_error(error))
+}
+
 pub fn show() -> Result<String, String> {
     let path = log_path();
     fs::read_to_string(&path).map_err(|error| {
@@ -120,7 +140,7 @@ pub fn collect() -> Result<PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::safe_message;
+    use super::{classify_error, safe_message};
 
     #[test]
     fn log_messages_cannot_inject_extra_lines() {
@@ -128,6 +148,12 @@ mod tests {
             safe_message("hello\n[ERROR] forged\tmessage"),
             "hello[ERROR] forgedmessage"
         );
+    }
+
+    #[test]
+    fn failure_logs_use_safe_categories_not_raw_error_text() {
+        assert_eq!(classify_error("DNS lookup failed: secret.example"), "DNS resolution failed");
+        assert_eq!(classify_error("Target is outside configured scope: private.example"), "scope validation or authorization check failed");
     }
 
     #[test]
