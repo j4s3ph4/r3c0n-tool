@@ -1,42 +1,61 @@
 #!/usr/bin/env bash
-set -e
-echo "[r3c0n-tool] Installing from github.com/j4s3ph4/r3c0n-tool..."
+set -Eeuo pipefail
+umask 077
 
-# detect Termux or Linux
-if [ -n "$PREFIX" ] && [[ "$PREFIX" == *"com.termux"* ]]; then
-  echo "[*] Termux detected"
-  pkg update -y -q
-  pkg install -y python git golang -q
-else
-  echo "[*] Linux/macOS detected"
-  sudo apt update -qq 2>/dev/null || true
-  sudo apt install -y python3-pip git golang -qq 2>/dev/null || true
+REPO="https://github.com/j4s3ph4/r3c0n-tool.git"
+REF="${R3C0N_REF:-feat/rust-termux-engine}"
+if [[ ! "$REF" =~ ^[A-Za-z0-9._/-]+$ || "$REF" == -* ]]; then
+  printf "Invalid R3C0N_REF.\n" >&2
+  exit 1
 fi
 
-export PATH=$PATH:~/go/bin:$HOME/.local/bin:/data/data/com.termux/files/usr/bin
-
-echo "[*] Installing Python deps..."
-pip install textual requests --quiet 2>/dev/null || pip3 install textual requests --quiet
-
-echo "[*] Installing Go recon tools..."
-go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest 2>/dev/null || true
-go install github.com/projectdiscovery/httpx/cmd/httpx@latest 2>/dev/null || true
-go install github.com/projectdiscovery/katana/cmd/katana@latest 2>/dev/null || true
-go install github.com/lc/gau/v2/cmd/gau@latest 2>/dev/null || true
-
-# clone or update
-DIR="$HOME/r3c0n-tool"
-if [ -d "$DIR" ]; then
-  echo "[*] Updating existing $DIR"
-  cd $DIR && git pull -q 2>/dev/null || true
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f "$SCRIPT_DIR/Cargo.toml" && -d "$SCRIPT_DIR/.git" ]]; then
+  DIR="$SCRIPT_DIR"
 else
-  echo "[*] Cloning to $DIR"
-  git clone https://github.com/j4s3ph4/r3c0n-tool.git $DIR -q
+  DIR="${R3C0N_DIR:-$HOME/.local/src/r3c0n-tool}"
 fi
 
-chmod +x $DIR/*.sh $DIR/*.py 2>/dev/null || true
+if [[ -n "${PREFIX:-}" && "${PREFIX}" == *"com.termux"* ]]; then
+  pkg update -y
+  pkg install -y git rust curl
+  BIN_DIR="$PREFIX/bin"
+else
+  for tool in git cargo curl; do
+    command -v "$tool" >/dev/null 2>&1 || {
+      printf 'Missing required tool: %s. Install Git, Rust/Cargo, and curl first.\n' "$tool" >&2
+      exit 1
+    }
+  done
+  BIN_DIR="${R3C0N_BIN_DIR:-$HOME/.local/bin}"
+fi
 
-echo ""
-echo "✅ Done!"
-echo "Run: cd ~/r3c0n-tool && ./r3c0n.sh"
-echo "Or:  python3 ~/r3c0n-tool/r3c0n.py"
+if [[ -e "$DIR" && ! -d "$DIR/.git" ]]; then
+  printf 'Refusing to use non-Git install directory: %s\n' "$DIR" >&2
+  exit 1
+fi
+
+if [[ -d "$DIR/.git" ]]; then
+  if [[ -n "$(git -C "$DIR" status --porcelain)" ]]; then
+    printf 'Install checkout has local changes; refusing to overwrite them: %s\n' "$DIR" >&2
+    exit 1
+  fi
+  git -C "$DIR" fetch --depth 1 origin "$REF"
+  git -C "$DIR" checkout --detach FETCH_HEAD
+else
+  mkdir -p "$(dirname "$DIR")"
+  git clone --depth 1 --single-branch --branch "$REF" "$REPO" "$DIR"
+fi
+
+cd "$DIR"
+cargo build --release --locked
+mkdir -p "$BIN_DIR"
+cp target/release/r3c0n "$BIN_DIR/r3c0n"
+chmod 0755 "$BIN_DIR/r3c0n"
+
+printf '\nR3C0N-TOOL installed to: %s/r3c0n\n' "$BIN_DIR"
+printf 'Build ref: %s\n' "$REF"
+if [[ "$BIN_DIR" != "${PREFIX:-}/bin" && ":$PATH:" != *":$BIN_DIR:"* ]]; then
+  printf 'Add this directory to PATH: %s\n' "$BIN_DIR"
+fi
+printf 'No background service, telemetry, or automatic update task is installed.\n'

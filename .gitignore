@@ -1,0 +1,13 @@
+/target/
+**/target/
+*.log
+*.log.*
+r3c0n-reports/
+r3c0n-diagnostics-*.txt
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
