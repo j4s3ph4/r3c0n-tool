@@ -241,3 +241,35 @@ fn main() {
         std::process::exit(1);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_url, valid_domain};
+
+    #[test]
+    fn accepts_normal_domains() {
+        assert!(valid_domain("example.com"));
+        assert!(valid_domain("sub.example.co.uk"));
+    }
+
+    #[test]
+    fn rejects_malformed_domains() {
+        assert!(!valid_domain(""));
+        assert!(!valid_domain("-example.com"));
+        assert!(!valid_domain("example..com"));
+        assert!(!valid_domain("example.com/path"));
+    }
+
+    #[test]
+    fn accepts_http_and_https_urls() {
+        assert_eq!(parse_url("https://example.com").unwrap(), "https://example.com");
+        assert_eq!(parse_url("http://example.com/path").unwrap(), "http://example.com/path");
+    }
+
+    #[test]
+    fn rejects_unsafe_or_malformed_urls() {
+        assert!(parse_url("file:///etc/passwd").is_err());
+        assert!(parse_url("https://user@example.com").is_err());
+        assert!(parse_url("example.com").is_err());
+    }
+}
