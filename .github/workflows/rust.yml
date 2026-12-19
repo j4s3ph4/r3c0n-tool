@@ -23,6 +23,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Check legacy Python launcher syntax
+        run: python -m py_compile r3con-tool.py
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Run tests
