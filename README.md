@@ -120,6 +120,30 @@ The executable is installed under `%LOCALAPPDATA%\Programs\r3c0n\r3c0n.exe`. Add
 
 For Unix-like systems, set `R3C0N_REF` before running `install.sh` to select another branch or tag. On Windows, pass `-Ref <branch-or-tag>` to `install.ps1`. Once a stable release is published, prefer its release tag over the development branch.
 
+## Launch the program
+
+After installation, open a new terminal (or restart the current shell if the PATH was just updated) and run:
+
+```bash
+r3c0n
+```
+
+This starts the interactive terminal menu. From the menu, choose an available action and follow the prompts. To run a command directly without opening the menu, use `r3c0n help` to see the command list; for example:
+
+```bash
+r3c0n info
+r3c0n dns example.com
+r3c0n scope list
+```
+
+If the shell reports `r3c0n: command not found`, check that the install directory is on your PATH:
+
+- **Termux:** the installer places the binary in `$PREFIX/bin`; reopen Termux and check with `command -v r3c0n`.
+- **Linux / macOS:** add `$HOME/.local/bin` to PATH, then reopen the terminal. For Bash or Zsh, you can add `export PATH="$HOME/.local/bin:$PATH"` to the appropriate shell startup file.
+- **Windows:** add `%LOCALAPPDATA%\Programs\r3c0n` to your user PATH, then open a new PowerShell window. Launch with `r3c0n.exe` or `r3c0n`.
+
+To launch a locally built copy without installing it, run `cargo run --release --` from the repository directory (add a command such as `info` after `--` to run it directly).
+
 ## First run: configure authorized scope
 
 Only add a domain that is explicitly included in your authorization:
