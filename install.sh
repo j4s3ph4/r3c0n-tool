@@ -3,7 +3,7 @@ set -Eeuo pipefail
 umask 077
 
 REPO="https://github.com/j4s3ph4/r3c0n-tool.git"
-REF="${R3C0N_REF:-feat/rust-termux-engine}"
+REF="${R3C0N_REF:-main}"
 if [[ ! "$REF" =~ ^[A-Za-z0-9._/-]+$ || "$REF" == -* ]]; then
   printf "Invalid R3C0N_REF.\n" >&2
   exit 1
