@@ -5,7 +5,7 @@ pub fn config_path() -> PathBuf {
         .join(".config").join("r3c0n").join("scope.txt")
 }
 
-pub fn valid_domain(input: &str) -> bool {
+fn valid_domain(input: &str) -> bool {
     let host = input.trim().trim_end_matches('.');
     !host.is_empty() && host.len() <= 253
         && host.split('.').all(|label| !label.is_empty() && label.len() <= 63
