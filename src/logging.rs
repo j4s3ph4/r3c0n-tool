@@ -17,7 +17,9 @@ pub fn log_dir() -> PathBuf {
     #[cfg(not(windows))]
     let base = env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
-        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local").join("state")))
+        .or_else(|| {
+            env::var_os("HOME").map(|home| PathBuf::from(home).join(".local").join("state"))
+        })
         .unwrap_or_else(|| PathBuf::from("."));
 
     base.join("r3c0n").join("logs")
@@ -28,12 +30,15 @@ pub fn log_path() -> PathBuf {
 }
 
 fn timestamp() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_secs()).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0)
 }
 
 fn safe_message(message: &str) -> String {
-    message.chars()
+    message
+        .chars()
         .filter(|character| !character.is_control())
         .take(240)
         .collect()
@@ -44,7 +49,10 @@ pub fn record(level: &str, message: &str) -> io::Result<()> {
     fs::create_dir_all(&directory)?;
     let path = log_path();
 
-    if fs::metadata(&path).map(|metadata| metadata.len() > MAX_LOG_BYTES).unwrap_or(false) {
+    if fs::metadata(&path)
+        .map(|metadata| metadata.len() > MAX_LOG_BYTES)
+        .unwrap_or(false)
+    {
         let previous = directory.join("r3c0n.log.1");
         if previous.exists() {
             fs::remove_file(&previous)?;
@@ -54,7 +62,10 @@ pub fn record(level: &str, message: &str) -> io::Result<()> {
 
     let line = format!("{} [{}] {}\n", timestamp(), level, safe_message(message));
     use std::io::Write;
-    let mut file = fs::OpenOptions::new().create(true).append(true).open(path)?;
+    let mut file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?;
     file.write_all(line.as_bytes())
 }
 
@@ -90,7 +101,9 @@ pub fn collect() -> Result<PathBuf, String> {
                 .map_err(|error| format!("Cannot read log file: {error}"))?;
             contents
         }
-        Err(error) if error.kind() == io::ErrorKind::NotFound => String::from("(No application log has been written yet.)\n"),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            String::from("(No application log has been written yet.)\n")
+        }
         Err(error) => return Err(format!("Cannot open log file: {error}")),
     };
 
@@ -112,7 +125,10 @@ mod tests {
 
     #[test]
     fn log_messages_cannot_inject_extra_lines() {
-        assert_eq!(safe_message("hello\n[ERROR] forged\tmessage"), "hello[ERROR] forgedmessage");
+        assert_eq!(
+            safe_message("hello\n[ERROR] forged\tmessage"),
+            "hello[ERROR] forgedmessage"
+        );
     }
 
     #[test]
