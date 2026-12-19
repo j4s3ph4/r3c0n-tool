@@ -121,6 +121,7 @@ Replace `example.com` with an authorized asset. The example is illustrative; do 
 | `r3c0n scan <domain>` | Fixed-list TCP connect check | Yes |
 | `r3c0n web <http(s)-url>` | HTTP headers and security-header observations | Yes |
 | `r3c0n report <domain>` | Save local DNS report | No |
+| `r3c0n logs [show|path|collect|clear]` | View, locate, collect, or clear diagnostic logs | No |
 
 ### Scope behavior
 
@@ -133,6 +134,20 @@ An approved root domain includes its true subdomains; suffix lookalikes are reje
 The TCP check uses a fixed small list of common ports, connection timeouts, and pacing. Failed connections are reported as closed/filtered because those states cannot reliably be distinguished. The tool does not perform arbitrary-range port scanning or service exploitation.
 
 The HTTP audit reports whether selected headers were observed; it does not validate policy quality or prove a site is secure. Requests are limited to HTTP(S), and the header check does not follow redirects.
+
+## Application logs and diagnostics
+
+R3C0N-TOOL records minimal local lifecycle events and command success/failure status. It does **not** record command arguments, target domains, URLs, response bodies, credentials, or environment-variable values.
+
+Commands:
+```bash
+r3c0n logs path     # print the active log path
+r3c0n logs show     # display the current log
+r3c0n logs collect  # create a shareable diagnostic text bundle
+r3c0n logs clear    # delete the active log
+```
+
+Logs are stored in the per-user application state directory: `$XDG_STATE_HOME/r3c0n/logs/` when configured, otherwise `~/.local/state/r3c0n/logs/` on Unix-like systems; Windows uses `%LOCALAPPDATA%\\r3c0n\\logs\\`. The active log rotates at approximately 512 KiB, retaining one previous log. Diagnostic bundles include app version, OS, architecture, and collected application log text. Review a bundle before sharing it because it may reveal local usage timing.
 
 ## Reports
 
