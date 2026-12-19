@@ -7,7 +7,7 @@ use std::{
     io::{self, Write},
     net::ToSocketAddrs,
     path::PathBuf,
-    process::{Command, Stdio},
+    process::Command,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -62,7 +62,7 @@ fn parse_url(input: &str) -> Result<(String, String), String> {
         return Err("Invalid URL authority".into());
     }
     let host_port = authority.rsplit('@').next().unwrap_or(authority);
-    let host = host_port.split(':').next().unwrap_or("").trim_matches(['[', ']']);
+    let host = host_port.split(':').next().unwrap_or("").trim_matches(|c| c == '[' || c == ']');
     if !valid_domain(host) {
         return Err("A valid DNS hostname is required".into());
     }
