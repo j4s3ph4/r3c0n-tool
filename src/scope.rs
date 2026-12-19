@@ -1,8 +1,19 @@
 use std::{env, fs, path::PathBuf};
 
 fn config_path() -> PathBuf {
-    env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
-        .join(".config").join("r3c0n").join("scope.txt")
+    #[cfg(windows)]
+    let base = env::var_os("APPDATA")
+        .or_else(|| env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+
+    #[cfg(not(windows))]
+    let base = env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
+        .unwrap_or_else(|| PathBuf::from("."));
+
+    base.join("r3c0n").join("scope.txt")
 }
 
 fn valid_domain(input: &str) -> bool {
