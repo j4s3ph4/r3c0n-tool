@@ -37,8 +37,7 @@ pkg update -y
 pkg install -y git rust curl
 git clone --depth 1 --branch feat/rust-termux-engine https://github.com/j4s3ph4/r3c0n-tool.git
 cd r3c0n-tool
-chmod 700 install.sh
-./install.sh
+bash install.sh
 ```
 
 The installer places the executable in `$PREFIX/bin/r3c0n`. WHOIS is optional; install a compatible `whois` package if available.
@@ -50,8 +49,7 @@ Install Git, curl, and stable Rust/Cargo using your distribution packages or [ru
 ```bash
 git clone --depth 1 --branch feat/rust-termux-engine https://github.com/j4s3ph4/r3c0n-tool.git
 cd r3c0n-tool
-chmod 700 install.sh
-./install.sh
+bash install.sh
 ```
 
 The executable is installed to `~/.local/bin/r3c0n`. Add `~/.local/bin` to your PATH if it is not already present.
