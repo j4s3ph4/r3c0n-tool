@@ -84,8 +84,8 @@ fn curl_headers(url: &str) -> Result<String, String> {
     let (url, host) = parse_url(url)?;
     scope::require(&host)?;
     let output = Command::new("curl")
-        .args(["--silent", "--show-error", "--head", "--location",
-            "--max-time", "20", "--connect-timeout", "8", "--max-redirs", "3",
+        .args(["--silent", "--show-error", "--head",
+            "--max-time", "20", "--connect-timeout", "8",
             "--proto", "=http,https", "--proto-redir", "=http,https", &url])
         .output().map_err(|e| format!("Could not start curl: {e}"))?;
     if !output.status.success() {
