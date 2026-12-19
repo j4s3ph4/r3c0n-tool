@@ -164,7 +164,9 @@ fn system_info() {
     );
     println!(
         "User home configured: {}",
-        env::var_os("HOME").or_else(|| env::var_os("USERPROFILE")).is_some()
+        env::var_os("HOME")
+            .or_else(|| env::var_os("USERPROFILE"))
+            .is_some()
     );
     println!("Version: {}", env!("CARGO_PKG_VERSION"));
     println!(
@@ -242,10 +244,7 @@ fn write_report(domain: &str) -> Result<PathBuf, String> {
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or(0);
-    let path = dir.join(format!(
-        "{safe_name}-{nonce}-{}.txt",
-        std::process::id()
-    ));
+    let path = dir.join(format!("{safe_name}-{nonce}-{}.txt", std::process::id()));
     secure_fs::write_private_file(&path, report.as_bytes())
         .map_err(|e| format!("Cannot write private report: {e}"))?;
     Ok(path)
