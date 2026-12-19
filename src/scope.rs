@@ -63,10 +63,7 @@ pub fn add(domain: &str) -> Result<(), String> {
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|e| format!("System clock error: {e}"))?
         .as_nanos();
-    let temporary = parent.join(format!(
-        "scope-{}-{nonce}.tmp",
-        std::process::id()
-    ));
+    let temporary = parent.join(format!("scope-{}-{nonce}.tmp", std::process::id()));
     crate::secure_fs::write_private_file(
         &temporary,
         format!("{}\n", entries.join("\n")).as_bytes(),
@@ -75,12 +72,10 @@ pub fn add(domain: &str) -> Result<(), String> {
 
     #[cfg(windows)]
     if path.exists() {
-        fs::remove_file(&path)
-            .map_err(|e| format!("Cannot replace existing scope file: {e}"))?;
+        fs::remove_file(&path).map_err(|e| format!("Cannot replace existing scope file: {e}"))?;
     }
 
-    fs::rename(&temporary, &path)
-        .map_err(|e| format!("Cannot atomically update scope file: {e}"))
+    fs::rename(&temporary, &path).map_err(|e| format!("Cannot atomically update scope file: {e}"))
 }
 
 fn matches_scope(domain: &str, entries: &[String]) -> bool {
