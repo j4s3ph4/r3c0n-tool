@@ -110,8 +110,8 @@ pub fn clear() -> Result<(), String> {
 
 pub fn collect() -> Result<PathBuf, String> {
     let directory = log_dir();
-    fs::create_dir_all(&directory)
-        .map_err(|error| format!("Cannot create log directory: {error}"))?;
+    crate::secure_fs::create_private_dir(&directory)
+        .map_err(|error| format!("Cannot create private log directory: {error}"))?;
 
     let log = match fs::File::open(log_path()) {
         Ok(mut file) => {
