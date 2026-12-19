@@ -1,6 +1,6 @@
 param(
     [string]$Ref = "feat/rust-termux-engine",
-    [string]$SourceDir = (Join-Path $HOME ".local\src\r3c0n-tool"),
+    [string]$SourceDir = $PSScriptRoot,
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\r3c0n")
 )
 
