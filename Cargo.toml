@@ -18,8 +18,8 @@ lto = true
 codegen-units = 1
 strip = true
 overflow-checks = true
+panic = "abort"
 
 [lints.rust]
 unsafe_code = "forbid"
 unused_must_use = "deny"
-panic = "abort"
