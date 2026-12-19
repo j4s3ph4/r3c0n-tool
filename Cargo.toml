@@ -1,6 +1,6 @@
 [package]
 name = "r3c0n-tool"
-version = "2.2.0"
+version = "2.3.0"
 edition = "2021"
 description = "Cross-platform OSINT and scoped security assessment toolkit"
 license = "GPL-3.0-only"
