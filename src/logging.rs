@@ -46,7 +46,7 @@ fn safe_message(message: &str) -> String {
 
 pub fn record(level: &str, message: &str) -> io::Result<()> {
     let directory = log_dir();
-    fs::create_dir_all(&directory)?;
+    crate::secure_fs::create_private_dir(&directory)?;
     let path = log_path();
 
     if fs::metadata(&path)
@@ -61,12 +61,7 @@ pub fn record(level: &str, message: &str) -> io::Result<()> {
     }
 
     let line = format!("{} [{}] {}\n", timestamp(), level, safe_message(message));
-    use std::io::Write;
-    let mut file = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?;
-    file.write_all(line.as_bytes())
+    crate::secure_fs::append_private_file(&path, line.as_bytes())
 }
 
 pub fn classify_error(error: &str) -> &'static str {
@@ -137,8 +132,9 @@ pub fn collect() -> Result<PathBuf, String> {
         "R3C0N-TOOL DIAGNOSTIC LOG BUNDLE\nGenerated: {}\nVersion: {}\nOS: {}\nArchitecture: {}\n\nPREVIOUS ROTATED LOG\n{}\nACTIVE LOG\n{}",
         timestamp(), env!("CARGO_PKG_VERSION"), env::consts::OS, env::consts::ARCH, previous, log
     );
-    let path = directory.join(format!("r3c0n-diagnostics-{}.txt", timestamp()));
-    fs::write(&path, report).map_err(|error| format!("Cannot write diagnostic bundle: {error}"))?;
+    let path = directory.join(format!("r3c0n-diagnostics-{}-{}.txt", timestamp(), std::process::id()));
+    crate::secure_fs::write_private_file(&path, report.as_bytes())
+        .map_err(|error| format!("Cannot write private diagnostic bundle: {error}"))?;
     Ok(path)
 }
 
