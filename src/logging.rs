@@ -94,9 +94,11 @@ pub fn collect() -> Result<PathBuf, String> {
         Err(error) => return Err(format!("Cannot open log file: {error}")),
     };
 
+    let previous_path = directory.join("r3c0n.log.1");
+    let previous = fs::read_to_string(&previous_path).unwrap_or_default();
     let report = format!(
-        "R3C0N-TOOL DIAGNOSTIC LOG BUNDLE\nGenerated: {}\nVersion: {}\nOS: {}\nArchitecture: {}\n\nAPPLICATION LOG\n{}",
-        timestamp(), env!("CARGO_PKG_VERSION"), env::consts::OS, env::consts::ARCH, log
+        "R3C0N-TOOL DIAGNOSTIC LOG BUNDLE\nGenerated: {}\nVersion: {}\nOS: {}\nArchitecture: {}\n\nPREVIOUS ROTATED LOG\n{}\nACTIVE LOG\n{}",
+        timestamp(), env!("CARGO_PKG_VERSION"), env::consts::OS, env::consts::ARCH, previous, log
     );
     let path = directory.join(format!("r3c0n-diagnostics-{}.txt", timestamp()));
     fs::write(&path, report)
