@@ -4,6 +4,10 @@ umask 077
 
 REPO="https://github.com/j4s3ph4/r3c0n-tool.git"
 REF="${R3C0N_REF:-feat/rust-termux-engine}"
+if [[ ! "$REF" =~ ^[A-Za-z0-9._/-]+$ || "$REF" == -* ]]; then
+  printf "Invalid R3C0N_REF.\n" >&2
+  exit 1
+fi
 DIR="${R3C0N_DIR:-$HOME/.local/src/r3c0n-tool}"
 
 if [[ -n "${PREFIX:-}" && "${PREFIX}" == *"com.termux"* ]]; then
@@ -45,7 +49,7 @@ chmod 0755 "$BIN_DIR/r3c0n"
 
 printf '\nR3C0N-TOOL installed to: %s/r3c0n\n' "$BIN_DIR"
 printf 'Build ref: %s\n' "$REF"
-if [[ "$BIN_DIR" != "$PREFIX/bin" && ":$PATH:" != *":$BIN_DIR:"* ]]; then
+if [[ "$BIN_DIR" != "${PREFIX:-}/bin" && ":$PATH:" != *":$BIN_DIR:"* ]]; then
   printf 'Add this directory to PATH: %s\n' "$BIN_DIR"
 fi
 printf 'No background service, telemetry, or automatic update task is installed.\n'
