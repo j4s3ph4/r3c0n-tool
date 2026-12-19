@@ -25,7 +25,7 @@ fn banner() {
     println!(" |  _ < ___) | |_| |_| | |\\  |");
     println!(" |_| \\_\\____/ \\____\\___/|_| \\_|");
     println!("       R3C0N-TOOL v2.2 // RUST");
-    println!("{RESET}{DIM}       TERMUX • LINUX • macOS{RESET}");
+    println!("{RESET}{DIM}       TERMUX • LINUX • macOS • WINDOWS{RESET}");
     println!();
 }
 
@@ -59,12 +59,18 @@ fn parse_url(input: &str) -> Result<(String, String), String> {
     let rest = value.strip_prefix("https://")
         .or_else(|| value.strip_prefix("http://"))
         .ok_or("URL must begin with http:// or https://")?;
-    let authority = rest.split('/').next().unwrap_or("");
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
     if authority.is_empty() || authority.contains('@') {
         return Err("Invalid URL authority".into());
     }
-    let host_port = authority.rsplit('@').next().unwrap_or(authority);
-    let host = host_port.split(':').next().unwrap_or("");
+    let host = if let Some((candidate, port)) = authority.rsplit_once(':') {
+        if candidate.contains(':') || port.parse::<u16>().map_or(true, |number| number == 0) {
+            return Err("Invalid URL port".into());
+        }
+        candidate
+    } else {
+        authority
+    };
     if !valid_domain(host) {
         return Err("A valid DNS hostname is required".into());
     }
@@ -145,7 +151,8 @@ fn report_dir() -> PathBuf {
 
 fn write_report(domain: &str) -> Result<PathBuf, String> {
     if !valid_domain(domain) { return Err("Invalid domain name".into()); }
-    let mut report = format!("R3C0N-TOOL v2.1 REPORT\nTarget: {domain}\nGenerated: {}\n\n",
+    let mut report = format!("R3C0N-TOOL v{} REPORT\nTarget: {domain}\nGenerated: {}\n\n",
+        env!("CARGO_PKG_VERSION"),
         SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
     match dns_lookup(domain) {
         Ok(ips) => {
@@ -355,6 +362,9 @@ mod tests {
     fn rejects_unsafe_or_malformed_urls() {
         assert!(parse_url("file:///etc/passwd").is_err());
         assert!(parse_url("https://user@example.com").is_err());
+        assert!(parse_url("https://example.com:bad").is_err());
+        assert!(parse_url("https://example.com:0").is_err());
+        assert_eq!(parse_url("https://example.com?mode=1").unwrap().1, "example.com");
         assert!(parse_url("example.com").is_err());
     }
 }
