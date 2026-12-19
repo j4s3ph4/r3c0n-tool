@@ -421,6 +421,19 @@ fn main() {
         matches!(args.as_slice(), [command, action] if command == "logs" && action == "clear");
     if !clearing_logs {
         let _ = logging::record("INFO", "application started");
+        let label = match args.first().map(String::as_str) {
+            Some("help" | "--help" | "-h") => "help",
+            Some("info") => "info",
+            Some("dns") => "dns",
+            Some("scope") => "scope",
+            Some("osint") => "osint",
+            Some("scan") => "scan",
+            Some("web" | "headers") => "web",
+            Some("report") => "report",
+            Some("logs") => "logs",
+            _ => "interactive",
+        };
+        let _ = logging::record("INFO", &format!("command invoked: {label}"));
     }
     match run() {
         Ok(()) => {
@@ -429,7 +442,7 @@ fn main() {
             }
         }
         Err(error) => {
-            let _ = logging::record("ERROR", "command failed; details remain in terminal output");
+            let _ = logging::record_failure(&error);
             eprintln!("{RED}[ERROR]{RESET} {error}");
             std::process::exit(1);
         }
