@@ -8,7 +8,13 @@ if [[ ! "$REF" =~ ^[A-Za-z0-9._/-]+$ || "$REF" == -* ]]; then
   printf "Invalid R3C0N_REF.\n" >&2
   exit 1
 fi
-DIR="${R3C0N_DIR:-$HOME/.local/src/r3c0n-tool}"
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f "$SCRIPT_DIR/Cargo.toml" && -d "$SCRIPT_DIR/.git" ]]; then
+  DIR="$SCRIPT_DIR"
+else
+  DIR="${R3C0N_DIR:-$HOME/.local/src/r3c0n-tool}"
+fi
 
 if [[ -n "${PREFIX:-}" && "${PREFIX}" == *"com.termux"* ]]; then
   pkg update -y
